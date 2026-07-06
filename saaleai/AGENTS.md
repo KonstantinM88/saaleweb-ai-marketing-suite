@@ -264,3 +264,4 @@ npm run build           - OK
 - Проверены lint и production build.
 - Установлен PowerShell 7.6.3 x64 для более удобной работы.
 - Добавлен `AGENTS.md` как постоянный файл истории и рабочих инструкций проекта.
+- `.gitignore` приведен к стандартному набору для Next.js/Prisma: зависимости, build/output, env-файлы с сохранением `.env.example`, логи, tool caches, локальные DB-файлы и OS/editor artifacts.
