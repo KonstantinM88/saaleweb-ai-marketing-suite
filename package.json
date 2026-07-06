@@ -1,0 +1,13 @@
+{
+  "name": "saaleweb-ai-marketing-suite",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix saaleai run dev --",
+    "build": "npm --prefix saaleai run build --",
+    "start": "npm --prefix saaleai run start --",
+    "lint": "npm --prefix saaleai run lint --",
+    "install:app": "npm --prefix saaleai install",
+    "prisma:generate": "npm --prefix saaleai run prisma:generate --",
+    "prisma:migrate": "npm --prefix saaleai run prisma:migrate --"
+  }
+}

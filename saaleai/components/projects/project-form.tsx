@@ -1,8 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useMemo, useRef } from "react";
+import type { FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { createProject, type ProjectFormState } from "@/lib/actions/projects";
+import {
+  createProject,
+  type ProjectFormState,
+  type ProjectFormValues,
+} from "@/lib/actions/projects";
 import { projectLanguages } from "@/lib/validations/project";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +16,106 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 
-const initialState: ProjectFormState = { error: null, fieldErrors: null };
+const emptyProjectFormValues: ProjectFormValues = {
+  name: "",
+  website: "",
+  industry: "",
+  city: "",
+  country: "",
+  phone: "",
+  email: "",
+  services: "",
+  advantages: "",
+  budget: "",
+  language: "ru",
+};
+
+const initialState: ProjectFormState = {
+  error: null,
+  fieldErrors: null,
+  values: emptyProjectFormValues,
+};
+
+function normalizeLanguage(language: string) {
+  return projectLanguages.includes(language as (typeof projectLanguages)[number])
+    ? language
+    : "ru";
+}
+
+function getDefaultValues(locale: string): ProjectFormValues {
+  return {
+    ...emptyProjectFormValues,
+    language: normalizeLanguage(locale),
+  };
+}
+
+function mergeDraftValues(
+  defaultValues: ProjectFormValues,
+  draftValues: Partial<ProjectFormValues>
+) {
+  return {
+    ...defaultValues,
+    ...draftValues,
+    language: normalizeLanguage(
+      String(draftValues.language ?? defaultValues.language)
+    ),
+  };
+}
+
+function readStoredDraft(draftKey: string, defaultValues: ProjectFormValues) {
+  if (typeof window === "undefined") return defaultValues;
+
+  const savedDraft = window.sessionStorage.getItem(draftKey);
+  if (!savedDraft) return defaultValues;
+
+  try {
+    const parsedDraft = JSON.parse(savedDraft) as Partial<ProjectFormValues>;
+    return mergeDraftValues(defaultValues, parsedDraft);
+  } catch {
+    window.sessionStorage.removeItem(draftKey);
+    return defaultValues;
+  }
+}
+
+function writeStoredDraft(draftKey: string, values: ProjectFormValues) {
+  window.sessionStorage.setItem(draftKey, JSON.stringify(values));
+}
+
+function clearStoredDraft(draftKey: string) {
+  window.sessionStorage.removeItem(draftKey);
+}
+
+function readValuesFromForm(form: HTMLFormElement): ProjectFormValues {
+  const formData = new FormData(form);
+
+  return {
+    name: String(formData.get("name") ?? ""),
+    website: String(formData.get("website") ?? ""),
+    industry: String(formData.get("industry") ?? ""),
+    city: String(formData.get("city") ?? ""),
+    country: String(formData.get("country") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
+    email: String(formData.get("email") ?? ""),
+    services: String(formData.get("services") ?? ""),
+    advantages: String(formData.get("advantages") ?? ""),
+    budget: String(formData.get("budget") ?? ""),
+    language: String(formData.get("language") ?? "ru"),
+  };
+}
+
+function applyValuesToForm(form: HTMLFormElement, values: ProjectFormValues) {
+  Object.entries(values).forEach(([name, value]) => {
+    const field = form.elements.namedItem(name);
+
+    if (
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement ||
+      field instanceof HTMLSelectElement
+    ) {
+      field.value = value;
+    }
+  });
+}
 
 function FieldError({ errors }: { errors?: string[] }) {
   if (!errors || errors.length === 0) return null;
@@ -21,32 +125,119 @@ function FieldError({ errors }: { errors?: string[] }) {
 export function ProjectForm() {
   const t = useTranslations("projectForm");
   const locale = useLocale();
+  const draftKey = useMemo(() => `saaleai:project-form:${locale}`, [locale]);
+  const defaultValues = useMemo(() => getDefaultValues(locale), [locale]);
   const [state, formAction, pending] = useActionState(createProject, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const validSubmitStartedRef = useRef(false);
+
+  function persistCurrentForm() {
+    if (!formRef.current) return;
+    writeStoredDraft(draftKey, readValuesFromForm(formRef.current));
+  }
+
+  useEffect(() => {
+    return () => {
+      if (validSubmitStartedRef.current) {
+        clearStoredDraft(draftKey);
+      }
+    };
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (state.error === "validation") {
+      validSubmitStartedRef.current = false;
+    }
+  }, [state.error]);
+
+  useEffect(() => {
+    if (!formRef.current) return;
+
+    const values =
+      state.error === "validation"
+        ? mergeDraftValues(defaultValues, state.values)
+        : readStoredDraft(draftKey, defaultValues);
+
+    applyValuesToForm(formRef.current, values);
+    writeStoredDraft(draftKey, values);
+  }, [defaultValues, draftKey, state.error, state.values]);
+
+  useEffect(() => {
+    function persistBeforeNavigation() {
+      persistCurrentForm();
+    }
+
+    function persistWhenHidden() {
+      if (document.visibilityState === "hidden") {
+        persistCurrentForm();
+      }
+    }
+
+    window.addEventListener("pagehide", persistBeforeNavigation);
+    document.addEventListener("visibilitychange", persistWhenHidden);
+
+    return () => {
+      window.removeEventListener("pagehide", persistBeforeNavigation);
+      document.removeEventListener("visibilitychange", persistWhenHidden);
+    };
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    persistCurrentForm();
+
+    if (event.currentTarget.checkValidity()) {
+      validSubmitStartedRef.current = true;
+    }
+  }
 
   return (
     <Card>
       <CardContent className="py-6">
-        <form action={formAction} className="grid gap-5">
+        <form
+          ref={formRef}
+          action={formAction}
+          onInput={persistCurrentForm}
+          onChange={persistCurrentForm}
+          onSubmit={handleSubmit}
+          className="grid gap-5"
+        >
           <input type="hidden" name="locale" value={locale} />
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <Label htmlFor="name">{t("name")} *</Label>
-              <Input id="name" name="name" placeholder={t("namePlaceholder")} required />
+              <Input
+                id="name"
+                name="name"
+                placeholder={t("namePlaceholder")}
+                required
+                minLength={2}
+                autoComplete="organization"
+              />
               <FieldError errors={state.fieldErrors?.name} />
             </div>
             <div>
               <Label htmlFor="website">{t("website")}</Label>
-              <Input id="website" name="website" type="url" placeholder="https://" />
+              <Input
+                id="website"
+                name="website"
+                type="url"
+                placeholder="https://"
+                autoComplete="url"
+              />
               <FieldError errors={state.fieldErrors?.website} />
             </div>
             <div>
               <Label htmlFor="industry">{t("industry")}</Label>
-              <Input id="industry" name="industry" placeholder={t("industryPlaceholder")} />
+              <Input
+                id="industry"
+                name="industry"
+                placeholder={t("industryPlaceholder")}
+              />
             </div>
             <div>
               <Label htmlFor="language">{t("language")}</Label>
-              <Select id="language" name="language" defaultValue={locale}>
+              <Select id="language" name="language" defaultValue={defaultValues.language}>
                 {projectLanguages.map((code) => (
                   <option key={code} value={code}>
                     {code.toUpperCase()}
@@ -56,20 +247,43 @@ export function ProjectForm() {
             </div>
             <div>
               <Label htmlFor="city">{t("city")} *</Label>
-              <Input id="city" name="city" placeholder={t("cityPlaceholder")} required />
+              <Input
+                id="city"
+                name="city"
+                placeholder={t("cityPlaceholder")}
+                required
+                autoComplete="address-level2"
+              />
               <FieldError errors={state.fieldErrors?.city} />
             </div>
             <div>
               <Label htmlFor="country">{t("country")}</Label>
-              <Input id="country" name="country" placeholder={t("countryPlaceholder")} />
+              <Input
+                id="country"
+                name="country"
+                placeholder={t("countryPlaceholder")}
+                autoComplete="country-name"
+              />
             </div>
             <div>
               <Label htmlFor="phone">{t("phone")}</Label>
-              <Input id="phone" name="phone" type="tel" placeholder="+49 ..." />
+              <Input
+                id="phone"
+                name="phone"
+                type="tel"
+                placeholder="+49 ..."
+                autoComplete="tel"
+              />
             </div>
             <div>
               <Label htmlFor="email">{t("email")}</Label>
-              <Input id="email" name="email" type="email" placeholder="info@example.com" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="info@example.com"
+                autoComplete="email"
+              />
               <FieldError errors={state.fieldErrors?.email} />
             </div>
           </div>
@@ -87,7 +301,11 @@ export function ProjectForm() {
 
           <div>
             <Label htmlFor="advantages">{t("advantages")}</Label>
-            <Textarea id="advantages" name="advantages" placeholder={t("advantagesPlaceholder")} />
+            <Textarea
+              id="advantages"
+              name="advantages"
+              placeholder={t("advantagesPlaceholder")}
+            />
           </div>
 
           <div className="sm:max-w-xs">

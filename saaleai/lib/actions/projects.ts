@@ -5,16 +5,31 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { projectSchema } from "@/lib/validations/project";
 
+export type ProjectFormValues = {
+  name: string;
+  website: string;
+  industry: string;
+  city: string;
+  country: string;
+  phone: string;
+  email: string;
+  services: string;
+  advantages: string;
+  budget: string;
+  language: string;
+};
+
 export type ProjectFormState = {
   error: string | null;
   fieldErrors: Record<string, string[]> | null;
+  values: ProjectFormValues;
 };
 
 export async function createProject(
   _prevState: ProjectFormState,
   formData: FormData
 ): Promise<ProjectFormState> {
-  const raw = {
+  const raw: ProjectFormValues = {
     name: String(formData.get("name") ?? ""),
     website: String(formData.get("website") ?? ""),
     industry: String(formData.get("industry") ?? ""),
@@ -35,6 +50,7 @@ export async function createProject(
     return {
       error: "validation",
       fieldErrors: flattened.fieldErrors as Record<string, string[]>,
+      values: raw,
     };
   }
 

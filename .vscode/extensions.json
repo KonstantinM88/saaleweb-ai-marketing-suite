@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "Prisma.prisma",
+    "bradlc.vscode-tailwindcss",
+    "dotenv.dotenv-vscode",
+    "esbenp.prettier-vscode"
+  ]
+}

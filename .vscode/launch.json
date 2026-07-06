@@ -1,0 +1,45 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Next.js: dev",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": {
+        "pattern": "- Local:.+(https?://.+)",
+        "uriFormat": "%s/ru",
+        "action": "debugWithChrome",
+        "webRoot": "${workspaceFolder}/saaleai"
+      }
+    },
+    {
+      "name": "Next.js: dev 3001",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -- --port 3001",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": {
+        "pattern": "- Local:.+(https?://.+)",
+        "uriFormat": "%s/ru",
+        "action": "debugWithChrome",
+        "webRoot": "${workspaceFolder}/saaleai"
+      }
+    },
+    {
+      "name": "Chrome: attach localhost 3000",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000/ru",
+      "webRoot": "${workspaceFolder}/saaleai"
+    },
+    {
+      "name": "Chrome: attach localhost 3001",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3001/ru",
+      "webRoot": "${workspaceFolder}/saaleai"
+    }
+  ]
+}

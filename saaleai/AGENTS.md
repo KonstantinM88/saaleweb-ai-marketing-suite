@@ -160,12 +160,16 @@ messages/
   ru.json
 
 prisma/
+  migrations/
+    20260706220618_init/
+      migration.sql
+    migration_lock.toml
   schema.prisma
 
 .env.example
 .gitignore
 eslint.config.mjs
-middleware.ts
+proxy.ts
 next-env.d.ts
 next.config.ts
 package-lock.json
@@ -191,7 +195,7 @@ AGENTS.md
 - AI-провайдер сейчас заглушка в `lib/ai/provider.ts`; подключение OpenAI ожидается там.
 - Генератор Google Ads пытается парсить JSON от AI и имеет deterministic fallback.
 - CSV экспорт находится в `app/api/export/google-ads-csv/route.ts` и `lib/csv/google-ads-editor.ts`.
-- Next.js 16 предупреждает, что convention `middleware` deprecated и нужно переходить на `proxy`; пока файл `middleware.ts` оставлен как в исходнике.
+- Next.js 16 использует file convention `proxy.ts`; старый `middleware.ts` был переименован в `proxy.ts`, чтобы убрать deprecation warning.
 
 ## Что уже сделано
 
@@ -252,6 +256,7 @@ npm run build           - OK
 ```
 
 `prisma:migrate` не запускался, потому что нет настроенного реального `DATABASE_URL`.
+Обновлено 2026-07-07: после заполнения `.env` пользователем первая миграция Prisma применена к Neon PostgreSQL, `prisma migrate status` показывает `Database schema is up to date!`.
 
 ## Журнал
 
@@ -265,3 +270,65 @@ npm run build           - OK
 - Установлен PowerShell 7.6.3 x64 для более удобной работы.
 - Добавлен `AGENTS.md` как постоянный файл истории и рабочих инструкций проекта.
 - `.gitignore` приведен к стандартному набору для Next.js/Prisma: зависимости, build/output, env-файлы с сохранением `.env.example`, логи, tool caches, локальные DB-файлы и OS/editor artifacts.
+
+### 2026-07-07
+
+- Пользователь заполнил `.env`; секреты из `.env` не выводились в лог.
+- Проверено наличие ключей окружения: `DATABASE_URL`, `OPENAI_API_KEY`, `NEXT_PUBLIC_APP_URL`.
+- Создана и применена первая Prisma migration:
+  - `prisma/migrations/20260706220618_init/migration.sql`
+  - команда: `npx prisma migrate dev --name init`
+  - база: Neon PostgreSQL `neondb`, schema `public`.
+- Выполнено `npm run prisma:generate` после миграции.
+- Выполнены проверки:
+  - `npm run lint` - OK
+  - `npm run build` - OK
+  - `npx prisma migrate status` - `Database schema is up to date!`
+- Порт `3000` был занят старым Node-процессом из другой работы; проект запущен на свободном порту `3001`.
+- Dev server запущен в фоне через `npm run dev -- --port 3001`.
+- Проверены страницы:
+  - `http://127.0.0.1:3001/ru` - HTTP 200
+  - `http://127.0.0.1:3001/ru/dashboard` - HTTP 200, включая DB-backed страницу.
+- По просьбе пользователя dev server этого проекта остановлен, порты `3000-3003` проверены свободными, чтобы пользователь мог запустить проект сам и смотреть логи в своей консоли.
+- Исправлена потеря данных в форме создания проекта:
+  - `components/projects/project-form.tsx` переведен на controlled fields;
+  - черновик формы сохраняется в `sessionStorage` под ключом `saaleai:project-form:<locale>`;
+  - сначала использовался `useSyncExternalStore`, затем сохранение усилено до DOM-based draft persistence: форма сохраняет текущие значения из DOM на `input`, `change`, `pagehide` и `visibilitychange`, а после reload восстанавливает поля из `sessionStorage`;
+  - `lib/actions/projects.ts` теперь возвращает введенные значения в `ProjectFormState` при server-side validation error;
+  - черновик очищается при успешном уходе со страницы после валидной отправки.
+- После исправления формы снова выполнены:
+  - `npm run lint` - OK
+  - `npm run build` - OK
+- Пользователь запускал `npm run dev` из внешнего git root `D:\projects\SaaleWeb-Ai-marketing-suite`, где раньше не было `package.json`, из-за чего npm падал с `ENOENT ... D:\projects\SaaleWeb-Ai-marketing-suite\package.json`.
+- Добавлен root-level `D:\projects\SaaleWeb-Ai-marketing-suite\package.json` с прокси-скриптами в `saaleai`:
+  - `npm run dev`
+  - `npm run build`
+  - `npm run start`
+  - `npm run lint`
+  - `npm run install:app`
+  - `npm run prisma:generate`
+  - `npm run prisma:migrate`
+- Smoke-тест из внешнего корня прошел: `npm run dev -- --port 3021` стартовал `next dev --turbopack --port 3021`, после проверки процесс остановлен и порт освобожден.
+- Проверено из внешнего корня: `npm run lint` - OK.
+- Настроен VS Code workspace во внешнем git root:
+  - `.vscode/settings.json` задает ESLint working directory `saaleai`, workspace TypeScript SDK, исключения для `.next`/`node_modules`, code actions on save и терминальный cwd в root;
+  - `.vscode/tasks.json` добавляет задачи `dev`, `dev:3001`, `lint`, `build`, `install:app`, `prisma:generate`, `prisma:migrate`;
+  - `.vscode/launch.json` добавляет Next.js debug launch на стандартном порту и на `3001`, плюс Chrome launch для `/ru`;
+  - `.vscode/extensions.json` рекомендует ESLint, Prisma, Tailwind CSS, Dotenv и Prettier;
+  - root `.gitignore` добавлен на уровне `.git` root, чтобы `saaleai/.env`, generated dirs, логи, caches и OS/editor artifacts не попадали в git.
+- Проверено после VS Code setup:
+  - JSON конфиги `.vscode/*` и root `package.json` валидны;
+  - `git check-ignore` подтверждает игнорирование `saaleai/.env`, при этом `.env.example`, `.vscode/settings.json` и root `package.json` не игнорируются;
+  - `npm run lint` из внешнего корня - OK;
+  - `npm run build` из внешнего корня - OK; на тот момент оставалось известное предупреждение Next.js 16 про deprecated `middleware.ts`, позже устранено переходом на `proxy.ts`.
+- После просмотра build-логов предупреждение Next.js 16 про deprecated `middleware.ts` устранено:
+  - `saaleai/middleware.ts` переименован в `saaleai/proxy.ts`;
+  - содержимое `next-intl` proxy оставлено тем же: `createMiddleware(routing)` и прежний `matcher`;
+  - `npm run lint` из внешнего корня - OK;
+  - `npm run build` из внешнего корня - OK, warning больше не появляется.
+- По логам dev-сервера пользователь открывал проект через `http://127.0.0.1:3000`, а Next dev server блокировал HMR resource `/_next/webpack-hmr` из origin `127.0.0.1`. Исправлено:
+  - в `next.config.ts` добавлено `allowedDevOrigins: ["127.0.0.1"]`;
+  - для применения этой настройки текущий `npm run dev` нужно перезапустить, потому что `next.config.ts` читается при старте dev-сервера;
+  - форма создания проекта дополнительно переведена с React-state controlled draft на DOM-based persistence, чтобы ввод не терялся при full reload/dev refresh и при выборе города через browser autocomplete;
+  - `npm run lint` из внешнего корня - OK;
+  - `npm run build` из внешнего корня - OK.
