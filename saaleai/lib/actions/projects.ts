@@ -1,0 +1,61 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { projectSchema } from "@/lib/validations/project";
+
+export type ProjectFormState = {
+  error: string | null;
+  fieldErrors: Record<string, string[]> | null;
+};
+
+export async function createProject(
+  _prevState: ProjectFormState,
+  formData: FormData
+): Promise<ProjectFormState> {
+  const raw = {
+    name: String(formData.get("name") ?? ""),
+    website: String(formData.get("website") ?? ""),
+    industry: String(formData.get("industry") ?? ""),
+    city: String(formData.get("city") ?? ""),
+    country: String(formData.get("country") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
+    email: String(formData.get("email") ?? ""),
+    services: String(formData.get("services") ?? ""),
+    advantages: String(formData.get("advantages") ?? ""),
+    budget: String(formData.get("budget") ?? ""),
+    language: String(formData.get("language") ?? "ru"),
+  };
+
+  const parsed = projectSchema.safeParse(raw);
+
+  if (!parsed.success) {
+    const flattened = parsed.error.flatten();
+    return {
+      error: "validation",
+      fieldErrors: flattened.fieldErrors as Record<string, string[]>,
+    };
+  }
+
+  const locale = String(formData.get("locale") ?? "ru");
+
+  const project = await prisma.project.create({
+    data: {
+      name: parsed.data.name,
+      website: parsed.data.website ?? null,
+      industry: parsed.data.industry || null,
+      city: parsed.data.city,
+      country: parsed.data.country || null,
+      phone: parsed.data.phone || null,
+      email: parsed.data.email ?? null,
+      services: parsed.data.services,
+      advantages: parsed.data.advantages || null,
+      budget: parsed.data.budget || null,
+      language: parsed.data.language,
+    },
+  });
+
+  revalidatePath(`/${locale}/projects`);
+  redirect(`/${locale}/projects/${project.id}`);
+}
