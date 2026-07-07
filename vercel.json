@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm --prefix saaleai ci",
+  "buildCommand": "npm --prefix saaleai run build",
+  "devCommand": "npm --prefix saaleai run dev",
+  "outputDirectory": "saaleai/.next"
+}

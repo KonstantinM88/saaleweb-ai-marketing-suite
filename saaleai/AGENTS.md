@@ -546,3 +546,9 @@ npm run build           - OK
   - в `saaleai/package.json` добавлены `postinstall: prisma generate` и `prebuild: prisma generate`;
   - теперь и install-фаза, и build-фаза гарантированно генерируют Prisma Client перед typecheck;
   - проверено из `saaleai`: `npm run prisma:generate` - OK, `npx tsc --noEmit` - OK, `npm run lint` - OK, `npm run build` - OK; в build-логе видно выполнение `prebuild`.
+- По Vercel build-логу коммита `6cdb61b` Next.js build полностью прошел, но деплой упал после route table:
+  - ошибка: `No Output Directory named "public" found after the Build completed`;
+  - причина: Vercel искал output directory `public`, хотя Next.js генерирует production output в `.next`; код приложения, Prisma generate, TypeScript и static pages в этом логе прошли успешно;
+  - добавлен root `vercel.json` для текущей сборки из внешнего git root: `installCommand: npm --prefix saaleai ci`, `buildCommand: npm --prefix saaleai run build`, `devCommand: npm --prefix saaleai run dev`, `framework: nextjs`, `outputDirectory: saaleai/.next`;
+  - обновлен `saaleai/vercel.json` для будущего сценария, когда Vercel Root Directory будет `saaleai`: добавлены `$schema`, `framework: nextjs` и `outputDirectory: .next`;
+  - локальная проверка из внешнего root: `npm --prefix saaleai run build` прошла OK после добавления `C:\Program Files\nodejs` в PATH текущей PowerShell-сессии; `saaleai/.next` существует.
