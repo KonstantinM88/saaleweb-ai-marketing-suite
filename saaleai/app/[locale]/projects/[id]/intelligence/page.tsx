@@ -1,6 +1,13 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import type { Prisma } from "@prisma/client";
+import type {
+  AuditFinding,
+  Competitor,
+  CompetitorSnapshot,
+  IntelligenceResult,
+  Project,
+  WebsiteSnapshot,
+} from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProjectTabs } from "@/components/projects/project-tabs";
@@ -30,11 +37,14 @@ const projectInclude = {
   auditFindings: { orderBy: { createdAt: "asc" } },
   competitors: { include: { snapshot: true }, orderBy: { createdAt: "asc" } },
   intelligence: true,
-} satisfies Prisma.ProjectInclude;
+} as const;
 
-type IntelligenceProject = Prisma.ProjectGetPayload<{
-  include: typeof projectInclude;
-}>;
+type IntelligenceProject = Project & {
+  websiteSnapshot: WebsiteSnapshot | null;
+  auditFindings: AuditFinding[];
+  competitors: Array<Competitor & { snapshot: CompetitorSnapshot | null }>;
+  intelligence: IntelligenceResult[];
+};
 
 function scoreColor(score: number): string {
   if (score >= 90) return "bg-emerald-50 text-emerald-700 border-emerald-200";

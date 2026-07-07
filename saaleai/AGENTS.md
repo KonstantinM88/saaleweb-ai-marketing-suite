@@ -536,3 +536,8 @@ npm run build           - OK
   - причина: Prisma `findUnique` результат на Intelligence page не был закреплен явным payload-типом, и strict TS на Vercel не дал контекстный тип для `project.competitors.map`;
   - исправлено через `projectInclude satisfies Prisma.ProjectInclude` и `type IntelligenceProject = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>`;
   - проверено из `saaleai`: `npm run lint` - OK, `npx tsc --noEmit` - OK, `npm run build` - OK.
+- По Vercel build-логу коммита `037a227` TypeScript упал на `import type { Prisma } from "@prisma/client"`:
+  - причина: в свежем Vercel/Prisma 7 окружении namespace `Prisma` не экспортируется из `@prisma/client`, хотя локально с уже сгенерированным client это проходило;
+  - удалены все зависимости от `Prisma.*`: `app/[locale]/projects/[id]/intelligence/page.tsx`, `lib/intelligence/generate.ts`, `lib/ai/credits.ts`;
+  - вместо `Prisma.ProjectGetPayload` используется явный intersection type из model-типов, вместо `Prisma.InputJsonValue/InputJsonObject` - локальные JSON-типы;
+  - проверено из `saaleai`: `rg` по `Prisma.` без рабочих совпадений, `npx tsc --noEmit` - OK, `npm run lint` - OK, `npm run build` - OK.

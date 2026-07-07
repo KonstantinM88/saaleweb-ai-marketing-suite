@@ -1,4 +1,4 @@
-import type { Prisma, Project } from "@prisma/client";
+import type { Project } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readSnapshot, type SnapshotView } from "@/lib/intelligence/website/snapshot-view";
 import { buildBusinessIntelligence } from "@/lib/intelligence/business";
@@ -14,6 +14,10 @@ export const INTELLIGENCE_KINDS = [
 ] as const;
 
 export type IntelligenceKind = (typeof INTELLIGENCE_KINDS)[number];
+
+type JsonPrimitive = string | number | boolean | null;
+type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
+type JsonObject = { [key: string]: JsonValue | undefined };
 
 const SEVERITY_PENALTY: Record<string, number> = {
   CRITICAL: 15,
@@ -37,7 +41,7 @@ export function calculateStrategyScore(
 async function upsertResult(
   projectId: string,
   kind: IntelligenceKind,
-  data: Prisma.InputJsonValue
+  data: JsonObject
 ) {
   return prisma.intelligenceResult.upsert({
     where: { projectId_kind: { projectId, kind } },
@@ -66,10 +70,10 @@ export async function generateIntelligence(project: Project) {
   const analytics = buildAnalyticsIntelligence(site);
 
   await Promise.all([
-    upsertResult(project.id, "business", business as unknown as Prisma.InputJsonValue),
-    upsertResult(project.id, "seo", seo as unknown as Prisma.InputJsonValue),
-    upsertResult(project.id, "cro", cro as unknown as Prisma.InputJsonValue),
-    upsertResult(project.id, "analytics", analytics as unknown as Prisma.InputJsonValue),
+    upsertResult(project.id, "business", business as unknown as JsonObject),
+    upsertResult(project.id, "seo", seo as unknown as JsonObject),
+    upsertResult(project.id, "cro", cro as unknown as JsonObject),
+    upsertResult(project.id, "analytics", analytics as unknown as JsonObject),
   ]);
 
   return { business, seo, cro, analytics };

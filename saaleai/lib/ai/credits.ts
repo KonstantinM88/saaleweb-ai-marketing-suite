@@ -1,7 +1,10 @@
-import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const INITIAL_GRANT_ID = "initial-ai-credit-grant";
+
+type JsonPrimitive = string | number | boolean | null;
+type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
+type JsonObject = { [key: string]: JsonValue | undefined };
 
 export type AiCreditOperation = "report" | "ads";
 
@@ -132,7 +135,7 @@ export async function getAiCreditAvailability(
 export async function chargeAiCredits(
   operation: AiCreditOperation,
   projectId?: string,
-  metadata?: Prisma.InputJsonObject
+  metadata?: JsonObject
 ): Promise<AiCreditSummary> {
   const costs = getAiCreditCosts();
   const required = costs[operation];
