@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { generateMarketingReport } from "@/lib/ai/generate-report";
+import {
+  generateMarketingReport,
+  IntelligenceNotReadyError,
+} from "@/lib/ai/generate-report";
 import {
   chargeAiCredits,
   getAiCreditAvailability,
@@ -68,6 +71,13 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof InsufficientAiCreditsError) {
       return insufficientCreditsResponse(error.balance, error.required);
+    }
+
+    if (error instanceof IntelligenceNotReadyError) {
+      return NextResponse.json(
+        { error: true, code: "INTELLIGENCE_NOT_READY", message: error.message },
+        { status: 409 }
+      );
     }
 
     console.error("generate-report failed:", error);

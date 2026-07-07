@@ -3,9 +3,30 @@ import { prisma } from "@/lib/prisma";
 import { openai, generateAIText } from "@/lib/ai/provider";
 import { marketingMasterPrompt } from "@/lib/ai/prompts/marketing-master-prompt";
 import { buildProjectContext } from "@/lib/ai/context/project-context";
+import {
+  buildWebsiteContext,
+  buildFindingsContext,
+  buildCompetitorsContext,
+  buildIntelligenceContext,
+} from "@/lib/ai/context/intelligence-context";
 import { validateReportQuality } from "@/lib/ai/validators/report-quality";
+import { readSnapshot, type SnapshotView } from "@/lib/intelligence/website/snapshot-view";
+import { isIntelligenceReady } from "@/lib/intelligence/generate";
+import { buildBusinessIntelligence } from "@/lib/intelligence/business";
+import { buildSeoIntelligence } from "@/lib/intelligence/seo";
+import { buildCroIntelligence } from "@/lib/intelligence/cro";
+import { buildAnalyticsIntelligence } from "@/lib/intelligence/analytics";
 
 const IMPROVEMENT_THRESHOLD = 85;
+
+export class IntelligenceNotReadyError extends Error {
+  constructor() {
+    super(
+      "Intelligence Layer is not ready. Run: Scan Website → Analyze Website → Generate Intelligence first."
+    );
+    this.name = "IntelligenceNotReadyError";
+  }
+}
 
 function buildImprovementPrompt(
   originalPrompt: string,
@@ -24,7 +45,7 @@ function buildImprovementPrompt(
     `- ${issues}`,
     "",
     "Сделай отчёт более конкретным, глубоким и практическим.",
-    "Не сокращай. Сохрани и дополни все 15 разделов структуры.",
+    "Не сокращай. Сохрани и дополни все разделы структуры.",
     "",
     "ТЕКУЩИЙ ОТЧЁТ:",
     report,
@@ -32,30 +53,62 @@ function buildImprovementPrompt(
 }
 
 /**
- * Generates a Markdown marketing report, validates its quality and,
- * if the quality score is below the threshold, asks the AI to improve
- * it once. The final version and its quality score are stored.
+ * The report generator does NOT analyze the website itself.
+ * It combines the stored Intelligence Layer results:
+ * WebsiteSnapshot + AuditFindings + Competitor snapshots +
+ * Business/SEO/CRO/Analytics intelligence — and asks the AI
+ * to synthesize the final report from them.
  */
 export async function generateMarketingReport(
   projectId: string
 ): Promise<Report | null> {
-  const project = await prisma.project.findUnique({ where: { id: projectId } });
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    include: {
+      websiteSnapshot: true,
+      auditFindings: { orderBy: { createdAt: "asc" } },
+      competitors: { include: { snapshot: true } },
+    },
+  });
 
   if (!project) {
     return null;
   }
 
+  if (!(await isIntelligenceReady(project.id))) {
+    throw new IntelligenceNotReadyError();
+  }
+
+  const site: SnapshotView | null = project.websiteSnapshot
+    ? readSnapshot(project.websiteSnapshot)
+    : null;
+
+  // Deterministic re-read of the stored intelligence layer
+  const intelligence = {
+    business: buildBusinessIntelligence(project, site),
+    seo: buildSeoIntelligence(project, site),
+    cro: buildCroIntelligence(site),
+    analytics: buildAnalyticsIntelligence(site),
+  };
+
   const prompt = [
     marketingMasterPrompt.trim(),
     "",
     buildProjectContext(project),
+    "",
+    buildWebsiteContext(site),
+    "",
+    buildFindingsContext(project.auditFindings),
+    "",
+    buildCompetitorsContext(site, project.competitors),
+    "",
+    buildIntelligenceContext(intelligence),
   ].join("\n");
 
   let content = await generateAIText(prompt);
   let quality = validateReportQuality(content);
 
-  // One automatic improvement pass. Skipped in fallback mode (no API key),
-  // where a second call would return the same placeholder text.
+  // One automatic improvement pass. Skipped in fallback mode (no API key).
   if (quality.score < IMPROVEMENT_THRESHOLD && openai) {
     const improved = await generateAIText(
       buildImprovementPrompt(prompt, content, quality.problems, quality.warnings)
@@ -63,7 +116,6 @@ export async function generateMarketingReport(
 
     const improvedQuality = validateReportQuality(improved);
 
-    // Keep the better version
     if (improvedQuality.score >= quality.score) {
       content = improved;
       quality = improvedQuality;

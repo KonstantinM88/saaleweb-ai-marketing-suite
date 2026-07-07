@@ -25,6 +25,10 @@ model Project {
 
   reports      Report[]
   adsCampaigns AdsCampaign[]
+  websiteSnapshot WebsiteSnapshot?
+  auditFindings   AuditFinding[]
+  competitors     Competitor[]
+  intelligence    IntelligenceResult[]
   aiCreditTransactions AiCreditTransaction[]
 }
 
@@ -106,4 +110,100 @@ model AiCreditTransaction {
   @@index([createdAt])
   @@index([projectId])
   @@index([type])
+}
+
+model WebsiteSnapshot {
+  id            String   @id @default(cuid())
+  projectId     String   @unique
+  url           String
+  title         String?
+  description   String?
+  canonical     String?
+  favicon       String?
+  language      String?
+  headings      Json?
+  services      Json?
+  contacts      Json?
+  emails        Json?
+  phones        Json?
+  addresses     Json?
+  ctaButtons    Json?
+  faq           Json?
+  reviews       Json?
+  schema        Json?
+  internalLinks Json?
+  externalLinks Json?
+  socialLinks   Json?
+  forms         Json?
+  images        Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model AuditFinding {
+  id             String   @id @default(cuid())
+  projectId      String
+  category       String
+  severity       String
+  title          String
+  description    String
+  recommendation String
+  createdAt      DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([projectId, category])
+}
+
+model Competitor {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  website   String?
+  city      String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  project  Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  snapshot CompetitorSnapshot?
+
+  @@index([projectId])
+}
+
+model CompetitorSnapshot {
+  id            String   @id @default(cuid())
+  competitorId  String   @unique
+  title         String?
+  description   String?
+  services      Json?
+  cta           Json?
+  reviews       Json?
+  rating        Float?
+  faq           Json?
+  schema        Json?
+  phones        Json?
+  emails        Json?
+  socialLinks   Json?
+  advantages    Json?
+  disadvantages Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+}
+
+model IntelligenceResult {
+  id        String   @id @default(cuid())
+  projectId String
+  kind      String
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, kind])
 }

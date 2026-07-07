@@ -24,6 +24,7 @@
 - `next-intl` `4.12.0` для локалей `ru`, `de`, `en`; дефолтная локаль по README - `ru`.
 - Zod `4.3.6`.
 - `react-markdown` + `remark-gfm` для Markdown/GFM-рендера отчётов.
+- `cheerio` для server-side HTML-парсинга в Intelligence Layer.
 - Tailwind CSS 4 + PostCSS.
 - ESLint 9 flat config.
 
@@ -108,6 +109,8 @@ app/
         campaigns/
           [campaignId]/
             page.tsx
+        intelligence/
+          page.tsx
         reports/
           page.tsx
   api/
@@ -116,8 +119,19 @@ app/
         route.ts
       generate-google-ads/
         route.ts
+    competitors/
+      route.ts
     export/
       google-ads-csv/
+        route.ts
+    intelligence/
+      analyze-competitors/
+        route.ts
+      analyze-website/
+        route.ts
+      generate/
+        route.ts
+      scan-website/
         route.ts
 
 components/
@@ -128,6 +142,10 @@ components/
     campaign-quality-badge.tsx
     csv-export-button.tsx
     keyword-table.tsx
+  intelligence/
+    add-competitor-form.tsx
+    findings-table.tsx
+    intelligence-actions.tsx
   layout/
     header.tsx
     sidebar.tsx
@@ -136,6 +154,7 @@ components/
     project-card.tsx
     project-form.tsx
     project-list.tsx
+    project-tabs.tsx
   reports/
     report-card.tsx
     report-list.tsx
@@ -160,6 +179,7 @@ lib/
     projects.ts
   ai/
     context/
+      intelligence-context.ts
       project-context.ts
     credits.ts
     generate-google-ads.ts
@@ -178,6 +198,28 @@ lib/
     campaign-quality.ts
     export-warnings.ts
     google-ads-limits.ts
+  intelligence/
+    analytics/
+      index.ts
+    business/
+      index.ts
+    competitors/
+      analyzer.ts
+      comparator.ts
+      scanner.ts
+      types.ts
+    cro/
+      index.ts
+    seo/
+      index.ts
+    website/
+      analyzer.ts
+      extractor.ts
+      parser.ts
+      scanner.ts
+      snapshot-view.ts
+      types.ts
+    generate.ts
   validations/
     ai-google-ads.ts
     ads.ts
@@ -201,6 +243,8 @@ prisma/
     20260706233851_add_ai_credits/
       migration.sql
     20260707020000_report_quality_and_market_language/
+      migration.sql
+    20260707040000_intelligence_layer/
       migration.sql
     migration_lock.toml
   schema.prisma
@@ -230,6 +274,7 @@ AGENTS.md
   - `app/[locale]/dashboard/page.tsx`
   - `app/[locale]/projects/page.tsx`
   - `app/[locale]/projects/[id]/page.tsx`
+  - `app/[locale]/projects/[id]/intelligence/page.tsx`
   - `app/[locale]/projects/[id]/reports/page.tsx`
 - AI-провайдер в `lib/ai/provider.ts` подключен к OpenAI Responses API через пакет `openai`; без `OPENAI_API_KEY` приложение работает в fallback mode.
 - `.env.example` и `.env` содержат `OPENAI_MODEL`, дефолт этапа 2: `gpt-4.1-mini`.
@@ -237,6 +282,11 @@ AGENTS.md
 - `generateGoogleAds(project)` теперь чистая функция без записи в БД; сохранение Campaign → AdGroups → Keywords/Ads выполняется в `app/api/ai/generate-google-ads/route.ts`.
 - CSV экспорт находится в `app/api/export/google-ads-csv/route.ts` и `lib/csv/google-ads-editor.ts`.
 - Next.js 16 использует file convention `proxy.ts`; старый `middleware.ts` был переименован в `proxy.ts`, чтобы убрать deprecation warning.
+- Intelligence Layer работает как pipeline: Scan Website -> Analyze Website -> Add/Analyze Competitors -> Generate Intelligence -> Report/Ads.
+- Scanner сайта делает один fetch главной страницы плюс `robots.txt` и `sitemap.xml`; JS-only SPA без SSR могут дать бедный snapshot, для них позже нужен headless-browser этап.
+- Rule-based intelligence (`lib/intelligence/*`) работает без OpenAI и не списывает AI-кредиты; кредиты тратятся только на финальную AI-генерацию.
+- `POST /api/ai/generate-report` возвращает `409 INTELLIGENCE_NOT_READY`, если Intelligence Layer не готов; проверка стоит до списания кредитов.
+- Сценарий проекта без сайта сохранен: Generate Intelligence может разблокировать отчёт по данным проекта без website scan.
 
 ## Что уже сделано
 
@@ -441,3 +491,19 @@ npm run build           - OK
   - временная распакованная папка `saaleai/temp/stage4-ai-quality-patch-extracted` удалена после применения, исходные `APPLY-STAGE-4.md` и zip оставлены в `temp`;
   - проверки после изменения: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `npm run dev -- --port 3025`, HTTP 200 для `/ru/dashboard`, `/ru/projects/new`, `/ru/projects/cmr9x2vec0000s8v6jph07fhy` и `/ru/projects/cmr9x2vec0000s8v6jph07fhy/campaigns/cmr9zuqs000025wv6vmb9e2mz`, после проверки процесс остановлен и порт `3025` освобождён.
+- Применён Stage 5 Intelligence Layer из `saaleai/temp/APPLY-STAGE-5.md` и `saaleai/temp/saaleai-stage5-intelligence-patch.zip`:
+  - установлен `cheerio` для server-side HTML-парсинга сайта;
+  - добавлена и применена миграция `prisma/migrations/20260707040000_intelligence_layer/migration.sql`;
+  - Prisma schema расширена моделями `WebsiteSnapshot`, `AuditFinding`, `Competitor`, `CompetitorSnapshot`, `IntelligenceResult` и связями с `Project`;
+  - добавлены модули `lib/intelligence/website`, `competitors`, `business`, `seo`, `cro`, `analytics` и оркестратор `lib/intelligence/generate.ts`;
+  - добавлен AI-контекст `lib/ai/context/intelligence-context.ts`; `lib/ai/generate-report.ts` теперь строит отчет из сохраненных snapshot/findings/competitors/intelligence и выбрасывает `IntelligenceNotReadyError`, если слой не готов;
+  - `app/api/ai/generate-report/route.ts` обрабатывает `409 INTELLIGENCE_NOT_READY` без списания AI-кредитов;
+  - добавлены API routes `/api/intelligence/scan-website`, `/api/intelligence/analyze-website`, `/api/intelligence/analyze-competitors`, `/api/intelligence/generate` и `/api/competitors`;
+  - добавлена страница `app/[locale]/projects/[id]/intelligence/page.tsx`, tabs Overview/Intelligence через `components/projects/project-tabs.tsx`, workflow actions, форма конкурентов и таблица findings;
+  - `components/projects/generate-buttons.tsx` получил `intelligenceReady` и блокирует Report/Ads до готовности Intelligence Layer, сохраняя текущую логику AI-кредитов;
+  - `lib/ai/prompts/marketing-master-prompt.ts` расширен Findings Mode, обязательными Website Audit Findings, Competitor Analysis и Action Plan;
+  - `lib/ai/validators/report-quality.ts` расширен проверками `missingCompetitorAnalysis`, `missingFindings`, `missingActionPlan`;
+  - `messages/ru.json`, `messages/de.json`, `messages/en.json` обновлены ключами Intelligence UI и новых ошибок;
+  - временная распакованная папка `saaleai/temp/stage5-intelligence-patch-extracted` удаляется после применения, исходные `APPLY-STAGE-5.md` и zip оставлены в `temp`;
+  - проверки после изменения: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK, `git diff --check` - только предупреждения LF->CRLF без ошибок whitespace;
+  - runtime smoke: `npm run dev -- --port 3027`, HTTP 200 для `/ru/dashboard`, `/ru/projects`, `/ru/projects/new`, `/ru/projects/cmr9x2vec0000s8v6jph07fhy` и `/ru/projects/cmr9x2vec0000s8v6jph07fhy/intelligence`, после проверки процесс остановлен и порт `3027` освобождён.

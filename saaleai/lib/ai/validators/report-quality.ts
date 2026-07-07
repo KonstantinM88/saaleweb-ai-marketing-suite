@@ -18,6 +18,9 @@ const REQUIRED_SECTIONS: [string, RegExp][] = [
   ["missingSeoStrategy", /seo\s+strategy/i],
   ["missingGa4Plan", /ga4\s*\/?\s*gtm|gtm\s*plan/i],
   ["missingLaunchChecklist", /launch\s+checklist/i],
+  ["missingCompetitorAnalysis", /competitor\s+analysis|анализ\s+конкурент/i],
+  ["missingFindings", /finding|аудит|audit/i],
+  ["missingActionPlan", /action\s+plan|план\s+действий/i],
 ];
 
 /** Weak phrases in ru / de / en. */

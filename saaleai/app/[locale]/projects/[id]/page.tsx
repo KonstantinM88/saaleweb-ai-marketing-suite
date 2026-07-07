@@ -5,6 +5,8 @@ import { getAiCreditSummary } from "@/lib/ai/credits";
 import { Link } from "@/i18n/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { GenerateButtons } from "@/components/projects/generate-buttons";
+import { ProjectTabs } from "@/components/projects/project-tabs";
+import { isIntelligenceReady } from "@/lib/intelligence/generate";
 import { ReportList } from "@/components/reports/report-list";
 import { AdsCampaignPreview } from "@/components/ads/ads-campaign-preview";
 import { calculateCampaignQualityScore } from "@/lib/ads/campaign-quality";
@@ -25,7 +27,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const tCommon = await getTranslations("common");
   const tWarnings = await getTranslations("exportWarnings");
 
-  const [project, credits] = await Promise.all([
+  const [project, credits, intelligenceReady] = await Promise.all([
     prisma.project.findUnique({
       where: { id },
       include: {
@@ -42,6 +44,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       },
     }),
     getAiCreditSummary(),
+    isIntelligenceReady(id),
   ]);
 
   if (!project) {
@@ -86,6 +89,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </p>
       </div>
 
+      <ProjectTabs projectId={project.id} />
+
       {/* ---------- Project Overview ---------- */}
       <section className="grid gap-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-600">
@@ -114,7 +119,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-600">
           {t("sectionAiActions")}
         </h2>
-        <GenerateButtons projectId={project.id} credits={credits} />
+        <GenerateButtons
+          projectId={project.id}
+          intelligenceReady={intelligenceReady}
+          credits={credits}
+        />
       </section>
 
       {/* ---------- Marketing Reports ---------- */}

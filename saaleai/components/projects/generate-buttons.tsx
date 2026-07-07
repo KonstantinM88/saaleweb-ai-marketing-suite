@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 
 type GenerateButtonsProps = {
   projectId: string;
+  /** Report/Ads generation is locked until the Intelligence Layer is ready. */
+  intelligenceReady: boolean;
   credits: {
     balance: number;
     costs: {
@@ -27,7 +29,11 @@ type Status =
       required?: number;
     };
 
-export function GenerateButtons({ projectId, credits }: GenerateButtonsProps) {
+export function GenerateButtons({
+  projectId,
+  intelligenceReady,
+  credits,
+}: GenerateButtonsProps) {
   const t = useTranslations("project");
   const router = useRouter();
   const [pending, setPending] = useState<"report" | "ads" | null>(null);
@@ -113,17 +119,28 @@ export function GenerateButtons({ projectId, credits }: GenerateButtonsProps) {
       <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={() => generate("report")}
-          disabled={pending !== null || credits.balance < credits.costs.report}
+          disabled={
+            pending !== null ||
+            !intelligenceReady ||
+            credits.balance < credits.costs.report
+          }
         >
           {pending === "report" ? t("generatingReport") : t("generateReport")}
         </Button>
         <Button
           variant="secondary"
           onClick={() => generate("ads")}
-          disabled={pending !== null || credits.balance < credits.costs.ads}
+          disabled={
+            pending !== null ||
+            !intelligenceReady ||
+            credits.balance < credits.costs.ads
+          }
         >
           {pending === "ads" ? t("generatingAds") : t("generateAds")}
         </Button>
+        {!intelligenceReady && (
+          <p className="text-xs text-ink-400">{t("intelligenceRequired")}</p>
+        )}
       </div>
 
       {status.state === "success" && (
