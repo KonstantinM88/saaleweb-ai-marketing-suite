@@ -139,6 +139,7 @@ components/
   reports/
     report-card.tsx
     report-list.tsx
+    report-quality-badge.tsx
     report-view.tsx
     report-viewer.tsx
   ui/
@@ -158,6 +159,8 @@ lib/
   actions/
     projects.ts
   ai/
+    context/
+      project-context.ts
     credits.ts
     generate-google-ads.ts
     generate-report.ts
@@ -167,6 +170,8 @@ lib/
       csv-prompt.ts
       google-ads-prompt.ts
       marketing-master-prompt.ts
+    validators/
+      report-quality.ts
   csv/
     google-ads-editor.ts
   ads/
@@ -194,6 +199,8 @@ prisma/
     20260706220618_init/
       migration.sql
     20260706233851_add_ai_credits/
+      migration.sql
+    20260707020000_report_quality_and_market_language/
       migration.sql
     migration_lock.toml
   schema.prisma
@@ -418,3 +425,19 @@ npm run build           - OK
   - временная распакованная папка `saaleai/temp/stage3-ui-patch-extracted` удалена после применения, исходные `APPLY-STAGE-3.md` и zip оставлены в `temp`;
   - проверки после изменения: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `npm run dev -- --port 3024`, HTTP 200 для `/ru/dashboard`, `/ru/projects/cmr9x2vec0000s8v6jph07fhy` и `/ru/projects/cmr9x2vec0000s8v6jph07fhy/campaigns/cmr9x51l90003s8v684qxq3mv`, после проверки процесс остановлен и порт `3024` освобождён.
+- Применён Stage 4 AI quality patch из `saaleai/temp/APPLY-STAGE-4.md` и `saaleai/temp/saaleai-stage4-ai-quality-patch.zip`:
+  - добавлена и применена миграция `prisma/migrations/20260707020000_report_quality_and_market_language/migration.sql`;
+  - Prisma schema расширена полями `Project.marketLanguage String @default("de")` и `Report.qualityScore Int?`;
+  - создан общий AI-контекст проекта `lib/ai/context/project-context.ts`, который включает язык отчёта и язык рынка;
+  - добавлен валидатор качества отчёта `lib/ai/validators/report-quality.ts` и бейдж `components/reports/report-quality-badge.tsx`;
+  - `lib/ai/generate-report.ts` теперь валидирует качество отчёта, делает один improvement-pass при score ниже `85` и сохраняет `qualityScore`;
+  - `lib/ai/prompts/marketing-master-prompt.ts` переписан под Consultant Mode с обязательной структурой отчёта и запретом слабых формулировок;
+  - `lib/ai/prompts/google-ads-prompt.ts` и `lib/ai/generate-google-ads.ts` теперь учитывают `marketLanguage`;
+  - API route `/api/ai/generate-google-ads` сохраняет `campaign.language = project.marketLanguage`, при этом списание AI-кредитов сохранено;
+  - `components/projects/project-form.tsx`, `lib/actions/projects.ts` и `lib/validations/project.ts` получили поле `marketLanguage`; DOM/sessionStorage черновик формы сохранён и расширен новым полем;
+  - страницы проекта и кампании передают `marketLanguage` в проверку качества кампаний; в Project Overview добавлена строка языка рекламы;
+  - `lib/ads/campaign-quality.ts` расширен предупреждениями `wrongMarketLanguage` и `mixedLanguages`;
+  - `messages/ru.json`, `messages/de.json`, `messages/en.json` обновлены новыми ключами для языков, качества отчётов и предупреждений кампаний;
+  - временная распакованная папка `saaleai/temp/stage4-ai-quality-patch-extracted` удалена после применения, исходные `APPLY-STAGE-4.md` и zip оставлены в `temp`;
+  - проверки после изменения: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `npm run dev -- --port 3025`, HTTP 200 для `/ru/dashboard`, `/ru/projects/new`, `/ru/projects/cmr9x2vec0000s8v6jph07fhy` и `/ru/projects/cmr9x2vec0000s8v6jph07fhy/campaigns/cmr9zuqs000025wv6vmb9e2mz`, после проверки процесс остановлен и порт `3025` освобождён.

@@ -28,6 +28,7 @@ const emptyProjectFormValues: ProjectFormValues = {
   advantages: "",
   budget: "",
   language: "ru",
+  marketLanguage: "de",
 };
 
 const initialState: ProjectFormState = {
@@ -58,6 +59,9 @@ function mergeDraftValues(
     ...draftValues,
     language: normalizeLanguage(
       String(draftValues.language ?? defaultValues.language)
+    ),
+    marketLanguage: normalizeLanguage(
+      String(draftValues.marketLanguage ?? defaultValues.marketLanguage)
     ),
   };
 }
@@ -100,6 +104,7 @@ function readValuesFromForm(form: HTMLFormElement): ProjectFormValues {
     advantages: String(formData.get("advantages") ?? ""),
     budget: String(formData.get("budget") ?? ""),
     language: String(formData.get("language") ?? "ru"),
+    marketLanguage: String(formData.get("marketLanguage") ?? "de"),
   };
 }
 
@@ -244,6 +249,24 @@ export function ProjectForm() {
                   </option>
                 ))}
               </Select>
+              <p className="mt-1 text-[11px] text-ink-400">{t("languageHint")}</p>
+            </div>
+            <div>
+              <Label htmlFor="marketLanguage">{t("marketLanguage")}</Label>
+              <Select
+                id="marketLanguage"
+                name="marketLanguage"
+                defaultValue={defaultValues.marketLanguage}
+              >
+                {projectLanguages.map((code) => (
+                  <option key={code} value={code}>
+                    {code.toUpperCase()}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-[11px] text-ink-400">
+                {t("marketLanguageHint")}
+              </p>
             </div>
             <div>
               <Label htmlFor="city">{t("city")} *</Label>

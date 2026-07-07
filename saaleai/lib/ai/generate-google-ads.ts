@@ -1,6 +1,7 @@
 import type { Project } from "@prisma/client";
 import { generateAIJson } from "@/lib/ai/provider";
 import { googleAdsPrompt } from "@/lib/ai/prompts/google-ads-prompt";
+import { buildProjectContext } from "@/lib/ai/context/project-context";
 import {
   aiGoogleAdsCampaignSchema,
   type AiGoogleAdsCampaign,
@@ -20,23 +21,6 @@ function slugify(value: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
-}
-
-function buildProjectContext(project: Project): string {
-  const lines = [
-    `Компания: ${project.name}`,
-    project.website ? `Сайт: ${project.website}` : "Сайт: отсутствует",
-    project.industry ? `Отрасль: ${project.industry}` : null,
-    project.city ? `Город: ${project.city}` : null,
-    project.country ? `Страна: ${project.country}` : null,
-    project.phone ? `Телефон: ${project.phone}` : "Телефон: отсутствует",
-    `Услуги: ${project.services}`,
-    project.advantages ? `Преимущества: ${project.advantages}` : null,
-    project.budget ? `Бюджет: ${project.budget}` : null,
-    `Язык объявлений: ${project.language}`,
-  ];
-
-  return lines.filter(Boolean).join("\n");
 }
 
 /* ------------------------- deterministic fallback ------------------------- */
@@ -86,7 +70,8 @@ const fallbackTexts: Record<string, FallbackTexts> = {
 };
 
 function buildFallbackCampaign(project: Project): AiGoogleAdsCampaign {
-  const language = project.language in fallbackTexts ? project.language : "ru";
+  const language =
+    project.marketLanguage in fallbackTexts ? project.marketLanguage : "de";
   const texts = fallbackTexts[language];
   const city = project.city ?? "";
   const cityLower = city.toLowerCase();
@@ -164,12 +149,9 @@ function buildFallbackCampaign(project: Project): AiGoogleAdsCampaign {
 export async function generateGoogleAds(
   project: Project
 ): Promise<AiGoogleAdsCampaign> {
-  const prompt = [
-    googleAdsPrompt.trim(),
-    "",
-    "Данные проекта:",
-    buildProjectContext(project),
-  ].join("\n");
+  const prompt = [googleAdsPrompt.trim(), "", buildProjectContext(project)].join(
+    "\n"
+  );
 
   const raw = await generateAIJson<unknown>(prompt, () =>
     buildFallbackCampaign(project)

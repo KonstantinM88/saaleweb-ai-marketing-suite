@@ -56,6 +56,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     { label: t("phone"), value: project.phone },
     { label: t("email"), value: project.email },
     { label: t("language"), value: project.language.toUpperCase() },
+    { label: t("marketLanguage"), value: project.marketLanguage.toUpperCase() },
     { label: t("budget"), value: project.budget },
     { label: t("services"), value: project.services },
     { label: t("advantages"), value: project.advantages },
@@ -64,6 +65,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const campaignsWithQuality = project.adsCampaigns.map((campaign) => {
     const quality = calculateCampaignQualityScore(campaign, {
       city: project.city,
+      marketLanguage: project.marketLanguage,
     });
     const exportWarnings = getExportWarningCodes(quality).map((code) =>
       code === "lowScore"

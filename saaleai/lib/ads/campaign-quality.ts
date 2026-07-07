@@ -22,7 +22,18 @@ const CTA_PATTERN =
 type QualityOptions = {
   /** Project city — if set, ads are expected to mention it. */
   city?: string | null;
+  /** Project market language — keywords are expected to match it. */
+  marketLanguage?: string | null;
 };
+
+const CYRILLIC = /[а-яё]/i;
+const LATIN = /[a-z]/i;
+
+function keywordScript(keyword: string): "cyrillic" | "latin" | "none" {
+  if (CYRILLIC.test(keyword)) return "cyrillic";
+  if (LATIN.test(keyword)) return "latin";
+  return "none";
+}
 
 export function calculateCampaignQualityScore(
   campaign: CampaignWithRelations,
@@ -95,7 +106,44 @@ export function calculateCampaignQualityScore(
     }
   }
 
-  // 8. CTA present in descriptions
+  // 8. Keywords match the market language / no mixed languages in a group
+  const marketLanguage = options.marketLanguage?.trim().toLowerCase();
+  if (marketLanguage) {
+    let hasWrongLanguage = false;
+    let hasMixedGroup = false;
+
+    for (const group of campaign.adGroups) {
+      const scripts = new Set(
+        group.keywords
+          .map((keyword) => keywordScript(keyword.keyword))
+          .filter((script) => script !== "none")
+      );
+
+      if (scripts.size > 1) {
+        hasMixedGroup = true;
+      }
+
+      if (
+        (marketLanguage === "de" || marketLanguage === "en") &&
+        scripts.has("cyrillic")
+      ) {
+        hasWrongLanguage = true;
+      }
+
+      if (marketLanguage === "ru" && scripts.has("latin") && !scripts.has("cyrillic")) {
+        hasWrongLanguage = true;
+      }
+    }
+
+    if (hasWrongLanguage) {
+      warnings.push("wrongMarketLanguage");
+    }
+    if (hasMixedGroup) {
+      warnings.push("mixedLanguages");
+    }
+  }
+
+  // 9. CTA present in descriptions
   if (
     allAds.length > 0 &&
     !allAds.some(

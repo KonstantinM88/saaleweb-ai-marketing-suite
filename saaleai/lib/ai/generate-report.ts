@@ -1,29 +1,40 @@
-import type { Project, Report } from "@prisma/client";
+import type { Report } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { generateAIText } from "@/lib/ai/provider";
+import { openai, generateAIText } from "@/lib/ai/provider";
 import { marketingMasterPrompt } from "@/lib/ai/prompts/marketing-master-prompt";
+import { buildProjectContext } from "@/lib/ai/context/project-context";
+import { validateReportQuality } from "@/lib/ai/validators/report-quality";
 
-function buildProjectContext(project: Project): string {
-  const lines = [
-    `Название компании: ${project.name}`,
-    `Сайт: ${project.website ?? "не указан"}`,
-    `Отрасль: ${project.industry ?? "не указана"}`,
-    `Город: ${project.city ?? "не указан"}`,
-    `Страна: ${project.country ?? "не указана"}`,
-    `Телефон: ${project.phone ?? "не указан"}`,
-    `Email: ${project.email ?? "не указан"}`,
-    `Услуги: ${project.services}`,
-    `Преимущества: ${project.advantages ?? "не указаны"}`,
-    `Рекламный бюджет: ${project.budget ?? "не указан"}`,
-    `Язык проекта: ${project.language}`,
-  ];
+const IMPROVEMENT_THRESHOLD = 85;
 
-  return lines.join("\n");
+function buildImprovementPrompt(
+  originalPrompt: string,
+  report: string,
+  problems: string[],
+  warnings: string[]
+): string {
+  const issues = [...problems, ...warnings].join("\n- ");
+
+  return [
+    originalPrompt,
+    "",
+    "Ниже — сгенерированный отчёт, который не прошёл проверку качества.",
+    "",
+    "Улучши отчёт. Проблемы:",
+    `- ${issues}`,
+    "",
+    "Сделай отчёт более конкретным, глубоким и практическим.",
+    "Не сокращай. Сохрани и дополни все 15 разделов структуры.",
+    "",
+    "ТЕКУЩИЙ ОТЧЁТ:",
+    report,
+  ].join("\n");
 }
 
 /**
- * Generates a Markdown marketing report via the AI provider
- * and stores it as a Report row.
+ * Generates a Markdown marketing report, validates its quality and,
+ * if the quality score is below the threshold, asks the AI to improve
+ * it once. The final version and its quality score are stored.
  */
 export async function generateMarketingReport(
   projectId: string
@@ -37,11 +48,27 @@ export async function generateMarketingReport(
   const prompt = [
     marketingMasterPrompt.trim(),
     "",
-    "Данные проекта:",
     buildProjectContext(project),
   ].join("\n");
 
-  const content = await generateAIText(prompt);
+  let content = await generateAIText(prompt);
+  let quality = validateReportQuality(content);
+
+  // One automatic improvement pass. Skipped in fallback mode (no API key),
+  // where a second call would return the same placeholder text.
+  if (quality.score < IMPROVEMENT_THRESHOLD && openai) {
+    const improved = await generateAIText(
+      buildImprovementPrompt(prompt, content, quality.problems, quality.warnings)
+    );
+
+    const improvedQuality = validateReportQuality(improved);
+
+    // Keep the better version
+    if (improvedQuality.score >= quality.score) {
+      content = improved;
+      quality = improvedQuality;
+    }
+  }
 
   const report = await prisma.report.create({
     data: {
@@ -49,6 +76,7 @@ export async function generateMarketingReport(
       type: "marketing",
       title: "Marketing Strategy Report",
       content,
+      qualityScore: quality.score,
     },
   });
 

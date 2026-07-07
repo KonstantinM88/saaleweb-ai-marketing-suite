@@ -91,10 +91,13 @@
     "advantagesPlaceholder": "Например: 15 лет опыта, гарантия 2 года, работа в день обращения",
     "budget": "Рекламный бюджет",
     "budgetPlaceholder": "Например: 1000 € / месяц",
-    "language": "Язык проекта",
+    "language": "Report Language (язык отчёта)",
     "submit": "Создать проект",
     "submitting": "Создание...",
-    "error": "Не удалось создать проект. Проверьте поля и попробуйте снова."
+    "error": "Не удалось создать проект. Проверьте поля и попробуйте снова.",
+    "languageHint": "Язык отчёта — для владельца бизнеса.",
+    "marketLanguage": "Market Language (язык рекламы)",
+    "marketLanguageHint": "Язык рекламы и ключевых слов — для клиентов."
   },
   "project": {
     "companyData": "Данные компании",
@@ -134,7 +137,8 @@
     "sectionReports": "Маркетинговые отчёты",
     "sectionCampaigns": "Google Ads кампании и экспорт CSV",
     "exportWarningTitle": "Перед экспортом обратите внимание:",
-    "exportWarningQuestion": "Всё равно экспортировать CSV?"
+    "exportWarningQuestion": "Всё равно экспортировать CSV?",
+    "marketLanguage": "Язык рекламы"
   },
   "reports": {
     "title": "Отчёты проекта",
@@ -142,7 +146,8 @@
     "type": "Тип",
     "copy": "Скопировать отчёт",
     "copied": "Скопировано!",
-    "open": "Открыть"
+    "open": "Открыть",
+    "quality": "Report Quality"
   },
   "adsViewer": {
     "finalUrl": "Final URL",
@@ -171,7 +176,9 @@
     "warnings": {
       "fewKeywords": "В некоторых группах меньше 5 ключевых слов.",
       "noCity": "Город проекта не упоминается в объявлениях.",
-      "noCta": "В описаниях объявлений не найден призыв к действию (CTA)."
+      "noCta": "В описаниях объявлений не найден призыв к действию (CTA).",
+      "wrongMarketLanguage": "Ключевые слова не соответствуют языку рынка (Market Language).",
+      "mixedLanguages": "В одной группе объявлений смешаны разные языки."
     }
   },
   "exportWarnings": {

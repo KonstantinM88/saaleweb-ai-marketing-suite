@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       data: {
         projectId: project.id,
         name: generated.campaignName,
-        language: project.language,
+        language: project.marketLanguage,
         finalUrl: generated.finalUrl,
         displayPath: generated.displayPath,
         adGroups: {

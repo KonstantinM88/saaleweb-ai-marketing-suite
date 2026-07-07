@@ -20,6 +20,7 @@ export const projectSchema = z.object({
   advantages: z.string().trim().optional(),
   budget: z.string().trim().optional(),
   language: z.enum(projectLanguages),
+  marketLanguage: z.enum(projectLanguages),
 });
 
 export type ProjectInput = z.infer<typeof projectSchema>;

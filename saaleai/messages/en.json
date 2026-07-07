@@ -91,10 +91,13 @@
     "advantagesPlaceholder": "e.g. 15 years of experience, 2-year warranty, same-day service",
     "budget": "Ad budget",
     "budgetPlaceholder": "e.g. €1000 / month",
-    "language": "Project language",
+    "language": "Report Language",
     "submit": "Create project",
     "submitting": "Creating...",
-    "error": "Could not create the project. Check the fields and try again."
+    "error": "Could not create the project. Check the fields and try again.",
+    "languageHint": "Language of the report — for the business owner.",
+    "marketLanguage": "Market Language",
+    "marketLanguageHint": "Language of ads and keywords — for the customers."
   },
   "project": {
     "companyData": "Company details",
@@ -134,7 +137,8 @@
     "sectionReports": "Marketing reports",
     "sectionCampaigns": "Google Ads campaigns & CSV export",
     "exportWarningTitle": "Before exporting, please note:",
-    "exportWarningQuestion": "Export CSV anyway?"
+    "exportWarningQuestion": "Export CSV anyway?",
+    "marketLanguage": "Market language"
   },
   "reports": {
     "title": "Project reports",
@@ -142,7 +146,8 @@
     "type": "Type",
     "copy": "Copy report",
     "copied": "Copied!",
-    "open": "Open"
+    "open": "Open",
+    "quality": "Report Quality"
   },
   "adsViewer": {
     "finalUrl": "Final URL",
@@ -171,7 +176,9 @@
     "warnings": {
       "fewKeywords": "Some groups have fewer than 5 keywords.",
       "noCity": "The project city is not mentioned in the ads.",
-      "noCta": "No call-to-action found in ad descriptions."
+      "noCta": "No call-to-action found in ad descriptions.",
+      "wrongMarketLanguage": "Keywords do not match the market language.",
+      "mixedLanguages": "Different languages are mixed within one ad group."
     }
   },
   "exportWarnings": {

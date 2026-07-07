@@ -1,6 +1,7 @@
 import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Card, CardContent } from "@/components/ui/card";
+import { ReportQualityBadge } from "@/components/reports/report-quality-badge";
 import type { ReportSummary } from "@/types/report";
 
 type ReportCardProps = {
@@ -30,12 +31,17 @@ export function ReportCard({ report, href }: ReportCardProps) {
           </span>
         </div>
 
-        <p className="text-xs text-ink-400">
-          {format.dateTime(new Date(report.createdAt), {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-ink-400">
+            {format.dateTime(new Date(report.createdAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+          {report.qualityScore !== null && (
+            <ReportQualityBadge score={report.qualityScore} />
+          )}
+        </div>
 
         <p className="line-clamp-3 text-xs leading-relaxed text-ink-600">{excerpt}</p>
 

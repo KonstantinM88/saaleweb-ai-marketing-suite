@@ -91,10 +91,13 @@
     "advantagesPlaceholder": "z. B. 15 Jahre Erfahrung, 2 Jahre Garantie, Termin am selben Tag",
     "budget": "Werbebudget",
     "budgetPlaceholder": "z. B. 1000 € / Monat",
-    "language": "Projektsprache",
+    "language": "Report Language (Berichtssprache)",
     "submit": "Projekt erstellen",
     "submitting": "Wird erstellt...",
-    "error": "Projekt konnte nicht erstellt werden. Prüfen Sie die Felder und versuchen Sie es erneut."
+    "error": "Projekt konnte nicht erstellt werden. Prüfen Sie die Felder und versuchen Sie es erneut.",
+    "languageHint": "Sprache des Berichts — für den Inhaber.",
+    "marketLanguage": "Market Language (Anzeigensprache)",
+    "marketLanguageHint": "Sprache der Anzeigen und Keywords — für die Kunden."
   },
   "project": {
     "companyData": "Unternehmensdaten",
@@ -134,7 +137,8 @@
     "sectionReports": "Marketingberichte",
     "sectionCampaigns": "Google-Ads-Kampagnen und CSV-Export",
     "exportWarningTitle": "Bitte vor dem Export beachten:",
-    "exportWarningQuestion": "CSV trotzdem exportieren?"
+    "exportWarningQuestion": "CSV trotzdem exportieren?",
+    "marketLanguage": "Anzeigensprache"
   },
   "reports": {
     "title": "Projektberichte",
@@ -142,7 +146,8 @@
     "type": "Typ",
     "copy": "Bericht kopieren",
     "copied": "Kopiert!",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "quality": "Report Quality"
   },
   "adsViewer": {
     "finalUrl": "Final URL",
@@ -171,7 +176,9 @@
     "warnings": {
       "fewKeywords": "Einige Gruppen haben weniger als 5 Keywords.",
       "noCity": "Die Stadt des Projekts wird in den Anzeigen nicht erwähnt.",
-      "noCta": "In den Anzeigentexten wurde kein Call-to-Action gefunden."
+      "noCta": "In den Anzeigentexten wurde kein Call-to-Action gefunden.",
+      "wrongMarketLanguage": "Die Keywords entsprechen nicht der Marktsprache (Market Language).",
+      "mixedLanguages": "In einer Anzeigengruppe sind verschiedene Sprachen gemischt."
     }
   },
   "exportWarnings": {

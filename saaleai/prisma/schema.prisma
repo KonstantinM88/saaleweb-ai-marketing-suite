@@ -18,7 +18,8 @@ model Project {
   services    String
   advantages  String?
   budget      String?
-  language    String   @default("ru")
+  language       String @default("ru")
+  marketLanguage String @default("de")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -31,9 +32,10 @@ model Report {
   id        String   @id @default(cuid())
   projectId String
   type      String
-  title     String
-  content   String
-  createdAt DateTime @default(now())
+  title        String
+  content      String
+  qualityScore Int?
+  createdAt    DateTime @default(now())
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }

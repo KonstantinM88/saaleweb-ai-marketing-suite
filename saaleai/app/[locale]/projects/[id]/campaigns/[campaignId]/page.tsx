@@ -38,6 +38,7 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
 
   const quality = calculateCampaignQualityScore(campaign, {
     city: campaign.project.city,
+    marketLanguage: campaign.project.marketLanguage,
   });
 
   const exportWarnings = getExportWarningCodes(quality).map((code) =>

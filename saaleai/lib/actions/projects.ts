@@ -17,6 +17,7 @@ export type ProjectFormValues = {
   advantages: string;
   budget: string;
   language: string;
+  marketLanguage: string;
 };
 
 export type ProjectFormState = {
@@ -41,6 +42,7 @@ export async function createProject(
     advantages: String(formData.get("advantages") ?? ""),
     budget: String(formData.get("budget") ?? ""),
     language: String(formData.get("language") ?? "ru"),
+    marketLanguage: String(formData.get("marketLanguage") ?? "de"),
   };
 
   const parsed = projectSchema.safeParse(raw);
@@ -69,6 +71,7 @@ export async function createProject(
       advantages: parsed.data.advantages || null,
       budget: parsed.data.budget || null,
       language: parsed.data.language,
+      marketLanguage: parsed.data.marketLanguage,
     },
   });
 

@@ -4,5 +4,5 @@ export type { Report };
 
 export type ReportSummary = Pick<
   Report,
-  "id" | "projectId" | "type" | "title" | "content" | "createdAt"
+  "id" | "projectId" | "type" | "title" | "content" | "qualityScore" | "createdAt"
 >;
