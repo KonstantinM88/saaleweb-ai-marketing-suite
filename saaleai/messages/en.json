@@ -97,7 +97,12 @@
     "error": "Could not create the project. Check the fields and try again.",
     "languageHint": "Language of the report — for the business owner.",
     "marketLanguage": "Market Language",
-    "marketLanguageHint": "Language of ads and keywords — for the customers."
+    "marketLanguageHint": "Language of ads and keywords — for the customers.",
+    "editTitle": "Edit project",
+    "editSubtitle": "Change the details and save — reports and campaigns stay in place.",
+    "submitEdit": "Save changes",
+    "submittingEdit": "Saving...",
+    "notFoundError": "Project not found — it may have been deleted."
   },
   "project": {
     "companyData": "Company details",
@@ -139,7 +144,13 @@
     "exportWarningTitle": "Before exporting, please note:",
     "exportWarningQuestion": "Export CSV anyway?",
     "marketLanguage": "Market language",
-    "intelligenceRequired": "Run Intelligence first: Scan Website → Analyze Website → Generate Intelligence (Intelligence tab)."
+    "intelligenceRequired": "Run Intelligence first: Scan Website → Analyze Website → Generate Intelligence (Intelligence tab).",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "deleteConfirm": "Delete project “{name}”?\n\nAll its reports, campaigns, snapshots, findings and competitors will be removed. This cannot be undone.",
+    "deleteFailed": "Could not delete the project.",
+    "generationProgress": "Generating — {seconds}s. This usually takes 30–90 seconds, please keep the page open."
   },
   "reports": {
     "title": "Project reports",
@@ -162,7 +173,8 @@
     "keyword": "Keyword",
     "matchType": "Match Type",
     "negativeKeywords": "Negative keywords",
-    "adLabel": "Ad"
+    "adLabel": "Ad",
+    "createdAt": "Created"
   },
   "quality": {
     "label": "Campaign Quality",

@@ -117,6 +117,8 @@ app/
         page.tsx
       [id]/
         page.tsx
+        edit/
+          page.tsx
         campaigns/
           [campaignId]/
             page.tsx
@@ -163,6 +165,7 @@ components/
     sidebar.tsx
   projects/
     generate-buttons.tsx
+    project-actions.tsx
     project-card.tsx
     project-form.tsx
     project-list.tsx
@@ -179,6 +182,7 @@ components/
     input.tsx
     label.tsx
     select.tsx
+    spinner.tsx
     textarea.tsx
 
 i18n/
@@ -314,6 +318,9 @@ vercel.json
 - Внутренние AI-кредиты по умолчанию работают как usage ledger, а не жесткий блокер: `AI_CREDITS_ENFORCE_LIMIT="false"`. Если нужно реально запрещать генерацию при нулевом балансе, поставить `AI_CREDITS_ENFORCE_LIMIT="true"`.
 - `POST /api/ai/generate-report` возвращает `409 INTELLIGENCE_NOT_READY`, если Intelligence Layer не готов; проверка стоит до списания кредитов.
 - Сценарий проекта без сайта сохранен: Generate Intelligence может разблокировать отчёт по данным проекта без website scan.
+- Stage 7 добавил редактирование проекта через `/[locale]/projects/[id]/edit` и удаление проекта через server action `deleteProject`; каскады Prisma удаляют связанные отчёты, кампании, snapshot/findings/competitors/crawled pages/intelligence, а credit transactions отвязываются по `SET NULL`.
+- `ProjectForm` используется и для create, и для edit; draft keys разные: create `saaleai:project-form:<locale>`, edit `saaleai:project-form:edit:<projectId>`.
+- Долгие операции UI должны показывать `components/ui/spinner.tsx` и/или явный progress/timer, чтобы пользователь видел, что процесс жив.
 
 ## Что уже сделано
 
@@ -601,3 +608,16 @@ npm run build           - OK
   - `components/projects/generate-buttons.tsx` теперь выключает кнопки по кредитам только при включенном enforce-limit;
   - локальный `.env` дополнен несекретным `AI_CREDITS_ENFORCE_LIMIT="false"`;
   - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK; runtime check без генерации: при `balance=0`, `reportCost=5`, `enforceLimit=false` получилось `reportAllowed=true`.
+- Применён Stage 7 edit/delete UX patch из `saaleai/temp/APPLY-STAGE-7.md` и `saaleai/temp/saaleai-stage7-edit-delete-ux-patch.zip`:
+  - миграции не требовались;
+  - добавлен маршрут `app/[locale]/projects/[id]/edit/page.tsx` с предзаполненной `ProjectForm`;
+  - `ProjectForm` получил edit-режим, отдельный draft key на проект, spinner на submit и тексты `submitEdit/submittingEdit/notFoundError`;
+  - `lib/actions/projects.ts` расширен `updateProject` и `deleteProject`; update сохраняет только поля проекта, не трогая отчеты/кампании/intelligence; delete полагается на Prisma cascade/SET NULL;
+  - добавлен `components/projects/project-actions.tsx` с кнопками Edit/Delete и confirm перед удалением;
+  - добавлен `components/ui/spinner.tsx`; spinner/timer добавлены в генерацию отчёта/Google Ads и workflow-кнопки Intelligence;
+  - `components/projects/generate-buttons.tsx` сохранил нашу логику `AI_CREDITS_ENFORCE_LIMIT`: кнопки блокируются по кредитам только при `enforceLimit=true`;
+  - карточка кампании и страница кампании показывают дату создания через `next-intl` formatter;
+  - обновлены переводы `messages/ru.json`, `messages/en.json`, `messages/de.json`;
+  - временная распакованная папка `saaleai/temp/stage7-edit-delete-ux-patch-extracted` удалена после применения;
+  - проверки после изменения: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK; build manifest включает `/[locale]/projects/[id]/edit`;
+  - runtime smoke: `next start --port 3030`, HTTP 200 для `/ru/projects/cmrat42dm002904jx6nid92d3`, `/ru/projects/cmrat42dm002904jx6nid92d3/edit`, `/ru/projects/cmrat42dm002904jx6nid92d3/campaigns/cmrataf3n000g04l7gh17fwz9`; после проверки порт `3030` освобождён.

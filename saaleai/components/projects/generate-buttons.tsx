@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 type GenerateButtonsProps = {
   projectId: string;
@@ -39,12 +40,27 @@ export function GenerateButtons({
   const router = useRouter();
   const [pending, setPending] = useState<"report" | "ads" | null>(null);
   const [status, setStatus] = useState<Status>({ state: "idle" });
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  // Elapsed timer while a generation is running — the visible counter
+  // reassures the user that the process has not frozen.
+  // (The counter is reset in generate(), not here, to avoid a synchronous
+  // setState inside the effect.)
+  useEffect(() => {
+    if (pending === null) return;
+    const interval = setInterval(
+      () => setElapsedSeconds((seconds) => seconds + 1),
+      1000
+    );
+    return () => clearInterval(interval);
+  }, [pending]);
   const reportBlockedByCredits =
     credits.enforceLimit && credits.balance < credits.costs.report;
   const adsBlockedByCredits =
     credits.enforceLimit && credits.balance < credits.costs.ads;
 
   async function generate(kind: "report" | "ads") {
+    setElapsedSeconds(0);
     setPending(kind);
     setStatus({ state: "idle" });
 
@@ -125,14 +141,18 @@ export function GenerateButtons({
         <Button
           onClick={() => generate("report")}
           disabled={pending !== null || !intelligenceReady || reportBlockedByCredits}
+          className="gap-2"
         >
+          {pending === "report" && <Spinner />}
           {pending === "report" ? t("generatingReport") : t("generateReport")}
         </Button>
         <Button
           variant="secondary"
           onClick={() => generate("ads")}
           disabled={pending !== null || !intelligenceReady || adsBlockedByCredits}
+          className="gap-2"
         >
+          {pending === "ads" && <Spinner />}
           {pending === "ads" ? t("generatingAds") : t("generateAds")}
         </Button>
         {!intelligenceReady && (
@@ -147,6 +167,19 @@ export function GenerateButtons({
           </p>
         )}
       </div>
+
+      {pending !== null && (
+        <div
+          className="flex items-center gap-2 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2"
+          role="status"
+          aria-live="polite"
+        >
+          <Spinner className="text-brand-700" />
+          <p className="text-xs text-brand-700">
+            {t("generationProgress", { seconds: elapsedSeconds })}
+          </p>
+        </div>
+      )}
 
       {status.state === "success" && (
         <p className="text-xs font-medium text-brand-700" role="status">

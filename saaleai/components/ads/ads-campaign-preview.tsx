@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useTranslations, useFormatter } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { CampaignWithRelations, CampaignQuality } from "@/types/ads";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +22,7 @@ export function AdsCampaignPreview({
 }: AdsCampaignPreviewProps) {
   const t = useTranslations("adsViewer");
   const tProjects = useTranslations("projects");
+  const format = useFormatter();
 
   const keywordCount = campaign.adGroups.reduce(
     (sum, group) => sum + group.keywords.length,
@@ -45,6 +46,13 @@ export function AdsCampaignPreview({
           <p className="mt-1.5 text-xs text-ink-600">
             {campaign.adGroups.length} {t("adGroupsShort")} · {keywordCount}{" "}
             {t("keywordsShort")} · {adCount} {t("adsShort")}
+          </p>
+          <p className="mt-1 text-[11px] text-ink-400">
+            {t("createdAt")}:{" "}
+            {format.dateTime(new Date(campaign.createdAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
           </p>
         </div>
 

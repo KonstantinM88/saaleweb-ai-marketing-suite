@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 type IntelligenceActionsProps = {
   projectId: string;
@@ -128,7 +129,9 @@ export function IntelligenceActions({
               onClick={() => run(step.key)}
               disabled={pending !== null || !step.enabled}
               title={step.hint}
+              className="gap-1.5"
             >
+              {pending === step.key && <Spinner />}
               {step.completed ? "✓ " : ""}
               {pending === step.key ? step.pendingLabel : step.label}
             </Button>

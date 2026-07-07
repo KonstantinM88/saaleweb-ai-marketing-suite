@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   createProject,
+  updateProject,
   type ProjectFormState,
   type ProjectFormValues,
 } from "@/lib/actions/projects";
@@ -15,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 
 const emptyProjectFormValues: ProjectFormValues = {
   name: "",
@@ -127,12 +129,34 @@ function FieldError({ errors }: { errors?: string[] }) {
   return <p className="mt-1 text-xs text-red-600">{errors[0]}</p>;
 }
 
-export function ProjectForm() {
+export type ProjectFormProps = {
+  /** When set, the form edits an existing project instead of creating one. */
+  project?: { id: string } & ProjectFormValues;
+};
+
+export function ProjectForm({ project }: ProjectFormProps) {
   const t = useTranslations("projectForm");
   const locale = useLocale();
-  const draftKey = useMemo(() => `saaleai:project-form:${locale}`, [locale]);
-  const defaultValues = useMemo(() => getDefaultValues(locale), [locale]);
-  const [state, formAction, pending] = useActionState(createProject, initialState);
+  const isEdit = project !== undefined;
+  const draftKey = useMemo(
+    () =>
+      isEdit
+        ? `saaleai:project-form:edit:${project.id}`
+        : `saaleai:project-form:${locale}`,
+    [isEdit, project, locale]
+  );
+  const defaultValues = useMemo(
+    () =>
+      isEdit
+        ? mergeDraftValues(getDefaultValues(locale), project)
+        : getDefaultValues(locale),
+    [isEdit, project, locale]
+  );
+  const action = useMemo(
+    () => (isEdit ? updateProject.bind(null, project.id) : createProject),
+    [isEdit, project]
+  );
+  const [state, formAction, pending] = useActionState(action, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const validSubmitStartedRef = useRef(false);
 
@@ -339,10 +363,20 @@ export function ProjectForm() {
           {state.error === "validation" && (
             <p className="text-sm text-red-600">{t("error")}</p>
           )}
+          {state.error === "notFound" && (
+            <p className="text-sm text-red-600">{t("notFoundError")}</p>
+          )}
 
           <div>
-            <Button type="submit" disabled={pending}>
-              {pending ? t("submitting") : t("submit")}
+            <Button type="submit" disabled={pending} className="gap-2">
+              {pending && <Spinner />}
+              {pending
+                ? isEdit
+                  ? t("submittingEdit")
+                  : t("submitting")
+                : isEdit
+                  ? t("submitEdit")
+                  : t("submit")}
             </Button>
           </div>
         </form>

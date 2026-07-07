@@ -97,7 +97,12 @@
     "error": "Не удалось создать проект. Проверьте поля и попробуйте снова.",
     "languageHint": "Язык отчёта — для владельца бизнеса.",
     "marketLanguage": "Market Language (язык рекламы)",
-    "marketLanguageHint": "Язык рекламы и ключевых слов — для клиентов."
+    "marketLanguageHint": "Язык рекламы и ключевых слов — для клиентов.",
+    "editTitle": "Редактирование проекта",
+    "editSubtitle": "Измените данные и сохраните — отчёты и кампании останутся на месте.",
+    "submitEdit": "Сохранить изменения",
+    "submittingEdit": "Сохранение...",
+    "notFoundError": "Проект не найден — возможно, он был удалён."
   },
   "project": {
     "companyData": "Данные компании",
@@ -139,7 +144,13 @@
     "exportWarningTitle": "Перед экспортом обратите внимание:",
     "exportWarningQuestion": "Всё равно экспортировать CSV?",
     "marketLanguage": "Язык рекламы",
-    "intelligenceRequired": "Сначала выполните Intelligence: Scan Website → Analyze Website → Generate Intelligence (вкладка Intelligence)."
+    "intelligenceRequired": "Сначала выполните Intelligence: Scan Website → Analyze Website → Generate Intelligence (вкладка Intelligence).",
+    "edit": "Редактировать",
+    "delete": "Удалить",
+    "deleting": "Удаление...",
+    "deleteConfirm": "Удалить проект «{name}»?\n\nБудут удалены все его отчёты, кампании, снапшоты, findings и конкуренты. Это действие необратимо.",
+    "deleteFailed": "Не удалось удалить проект.",
+    "generationProgress": "Идёт генерация — {seconds} сек. Обычно это занимает 30–90 секунд, не закрывайте страницу."
   },
   "reports": {
     "title": "Отчёты проекта",
@@ -162,7 +173,8 @@
     "keyword": "Ключевое слово",
     "matchType": "Match Type",
     "negativeKeywords": "Минус-слова",
-    "adLabel": "Реклама"
+    "adLabel": "Реклама",
+    "createdAt": "Создано"
   },
   "quality": {
     "label": "Campaign Quality",

@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { GenerateButtons } from "@/components/projects/generate-buttons";
 import { ProjectTabs } from "@/components/projects/project-tabs";
+import { ProjectActions } from "@/components/projects/project-actions";
 import { isIntelligenceReady } from "@/lib/intelligence/generate";
 import { ReportList } from "@/components/reports/report-list";
 import { AdsCampaignPreview } from "@/components/ads/ads-campaign-preview";
@@ -80,13 +81,16 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   return (
     <div className="grid gap-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900">
-          {project.name}
-        </h1>
-        <p className="mt-1 text-sm text-ink-600">
-          {[project.industry, project.city].filter(Boolean).join(" · ")}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900">
+            {project.name}
+          </h1>
+          <p className="mt-1 text-sm text-ink-600">
+            {[project.industry, project.city].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <ProjectActions projectId={project.id} projectName={project.name} />
       </div>
 
       <ProjectTabs projectId={project.id} />

@@ -19,6 +19,11 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
 
   const tCommon = await getTranslations("common");
   const tWarnings = await getTranslations("exportWarnings");
+  const tAds = await getTranslations("adsViewer");
+  const dateFormatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
   const campaign = await prisma.adsCampaign.findUnique({
     where: { id: campaignId },
@@ -59,6 +64,9 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink-900">
           {campaign.name}
         </h1>
+        <p className="mt-1 text-xs text-ink-400">
+          {tAds("createdAt")}: {dateFormatter.format(campaign.createdAt)}
+        </p>
       </div>
 
       <AdsCampaignViewer

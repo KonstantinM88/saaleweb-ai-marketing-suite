@@ -97,7 +97,12 @@
     "error": "Projekt konnte nicht erstellt werden. Prüfen Sie die Felder und versuchen Sie es erneut.",
     "languageHint": "Sprache des Berichts — für den Inhaber.",
     "marketLanguage": "Market Language (Anzeigensprache)",
-    "marketLanguageHint": "Sprache der Anzeigen und Keywords — für die Kunden."
+    "marketLanguageHint": "Sprache der Anzeigen und Keywords — für die Kunden.",
+    "editTitle": "Projekt bearbeiten",
+    "editSubtitle": "Daten ändern und speichern — Berichte und Kampagnen bleiben erhalten.",
+    "submitEdit": "Änderungen speichern",
+    "submittingEdit": "Wird gespeichert...",
+    "notFoundError": "Projekt nicht gefunden — möglicherweise wurde es gelöscht."
   },
   "project": {
     "companyData": "Unternehmensdaten",
@@ -139,7 +144,13 @@
     "exportWarningTitle": "Bitte vor dem Export beachten:",
     "exportWarningQuestion": "CSV trotzdem exportieren?",
     "marketLanguage": "Anzeigensprache",
-    "intelligenceRequired": "Führen Sie zuerst Intelligence aus: Scan Website → Analyze Website → Generate Intelligence (Tab Intelligence)."
+    "intelligenceRequired": "Führen Sie zuerst Intelligence aus: Scan Website → Analyze Website → Generate Intelligence (Tab Intelligence).",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleting": "Wird gelöscht...",
+    "deleteConfirm": "Projekt «{name}» löschen?\n\nAlle Berichte, Kampagnen, Snapshots, Findings und Wettbewerber werden entfernt. Diese Aktion ist unwiderruflich.",
+    "deleteFailed": "Projekt konnte nicht gelöscht werden.",
+    "generationProgress": "Generierung läuft — {seconds} Sek. Das dauert normalerweise 30–90 Sekunden, bitte Seite nicht schließen."
   },
   "reports": {
     "title": "Projektberichte",
@@ -162,7 +173,8 @@
     "keyword": "Keyword",
     "matchType": "Match Type",
     "negativeKeywords": "Negative Keywords",
-    "adLabel": "Anzeige"
+    "adLabel": "Anzeige",
+    "createdAt": "Erstellt"
   },
   "quality": {
     "label": "Campaign Quality",
