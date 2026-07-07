@@ -1,16 +1,15 @@
+import { useFormatter } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReportViewer } from "@/components/reports/report-viewer";
+import type { ReportSummary } from "@/types/report";
 
 type ReportViewProps = {
-  report: {
-    id: string;
-    type: string;
-    title: string;
-    content: string;
-    createdAt: Date;
-  };
+  report: ReportSummary;
 };
 
 export function ReportView({ report }: ReportViewProps) {
+  const format = useFormatter();
+
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-3">
@@ -21,9 +20,12 @@ export function ReportView({ report }: ReportViewProps) {
       </CardHeader>
       <CardContent>
         <p className="mb-3 text-xs text-ink-400">
-          {report.createdAt.toLocaleString()}
+          {format.dateTime(new Date(report.createdAt), {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
         </p>
-        <div className="prose-report">{report.content}</div>
+        <ReportViewer content={report.content} />
       </CardContent>
     </Card>
   );

@@ -5,6 +5,7 @@ import { getOpenAICostSummary } from "@/lib/ai/openai-costs";
 import { Link } from "@/i18n/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProjectList } from "@/components/projects/project-list";
+import { ReportList } from "@/components/reports/report-list";
 
 // Data comes from the database on every request
 export const dynamic = "force-dynamic";
@@ -47,27 +48,63 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
     projectCount,
     reportCount,
     campaignCount,
+    keywordCount,
+    adCount,
     recentProjects,
+    recentReports,
+    latestProject,
+    latestCampaign,
     credits,
     openAiCosts,
   ] = await Promise.all([
-      prisma.project.count(),
-      prisma.report.count(),
-      prisma.adsCampaign.count(),
-      prisma.project.findMany({
-        orderBy: { updatedAt: "desc" },
-        take: 6,
-        include: { _count: { select: { reports: true, adsCampaigns: true } } },
-      }),
-      getAiCreditSummary(),
-      getOpenAICostSummary(),
-    ]);
+    prisma.project.count(),
+    prisma.report.count(),
+    prisma.adsCampaign.count(),
+    prisma.keyword.count(),
+    prisma.ad.count(),
+    prisma.project.findMany({
+      orderBy: { updatedAt: "desc" },
+      take: 6,
+      include: { _count: { select: { reports: true, adsCampaigns: true } } },
+    }),
+    prisma.report.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    }),
+    prisma.project.findFirst({ orderBy: { updatedAt: "desc" } }),
+    prisma.adsCampaign.findFirst({ orderBy: { createdAt: "desc" } }),
+    getAiCreditSummary(),
+    getOpenAICostSummary(),
+  ]);
 
   const stats = [
     { label: t("projects"), value: projectCount },
     { label: t("reports"), value: reportCount },
     { label: t("campaigns"), value: campaignCount },
+    { label: t("keywords"), value: keywordCount },
+    { label: t("ads"), value: adCount },
     { label: t("aiCredits"), value: credits.balance },
+  ];
+
+  const quickActions = [
+    {
+      key: "createProject",
+      label: t("createProject"),
+      href: "/projects/new" as const,
+      enabled: true,
+    },
+    {
+      key: "generateReport",
+      label: t("quickGenerateReport"),
+      href: latestProject ? (`/projects/${latestProject.id}` as const) : null,
+      enabled: latestProject !== null,
+    },
+    {
+      key: "generateAds",
+      label: t("quickGenerateAds"),
+      href: latestProject ? (`/projects/${latestProject.id}` as const) : null,
+      enabled: latestProject !== null,
+    },
   ];
 
   const costItems = [
@@ -122,7 +159,8 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ---------- Stats ---------- */}
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {stats.map((stat) => (
           <Card key={stat.label}>
             <CardContent className="py-5">
@@ -135,6 +173,50 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
         ))}
       </div>
 
+      {/* ---------- Quick Actions ---------- */}
+      <section>
+        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-ink-600">
+          {t("quickActions")}
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          {quickActions.map((action) =>
+            action.enabled && action.href ? (
+              <Link
+                key={action.key}
+                href={action.href}
+                className="inline-flex h-10 items-center rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink-900 transition-colors hover:border-brand-500 hover:text-brand-700"
+              >
+                {action.label}
+              </Link>
+            ) : (
+              <span
+                key={action.key}
+                className="inline-flex h-10 cursor-not-allowed items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink-400"
+                title={t("quickActionNeedsProject")}
+              >
+                {action.label}
+              </span>
+            )
+          )}
+          {latestCampaign ? (
+            <a
+              href={`/api/export/google-ads-csv?campaignId=${latestCampaign.id}`}
+              className="inline-flex h-10 items-center rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink-900 transition-colors hover:border-brand-500 hover:text-brand-700"
+            >
+              {t("quickExportCsv")}
+            </a>
+          ) : (
+            <span
+              className="inline-flex h-10 cursor-not-allowed items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink-400"
+              title={t("quickActionNeedsCampaign")}
+            >
+              {t("quickExportCsv")}
+            </span>
+          )}
+        </div>
+      </section>
+
+      {/* ---------- OpenAI spend (unchanged block) ---------- */}
       <Card>
         <CardHeader className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -199,6 +281,7 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
         </CardContent>
       </Card>
 
+      {/* ---------- Recent Projects ---------- */}
       <section>
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-ink-600">
           {t("recentProjects")}
@@ -210,6 +293,17 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
         ) : (
           <ProjectList projects={recentProjects} />
         )}
+      </section>
+
+      {/* ---------- Recent Reports ---------- */}
+      <section>
+        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-ink-600">
+          {t("recentReports")}
+        </h2>
+        <ReportList
+          reports={recentReports}
+          hrefFor={(report) => `/projects/${report.projectId}/reports`}
+        />
       </section>
     </div>
   );

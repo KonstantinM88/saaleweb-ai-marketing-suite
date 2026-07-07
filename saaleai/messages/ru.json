@@ -51,7 +51,16 @@
     "openAiCostsFooter": "Расходы считаются по UTC. Остаток является оценкой от OPENAI_MONTHLY_BUDGET_USD, а не прямым prepaid balance из Billing page.",
     "createProject": "Создать проект",
     "recentProjects": "Последние проекты",
-    "empty": "Пока нет проектов. Создайте первый, чтобы начать."
+    "empty": "Пока нет проектов. Создайте первый, чтобы начать.",
+    "keywords": "Ключевые слова",
+    "ads": "Объявления",
+    "quickActions": "Быстрые действия",
+    "quickGenerateReport": "Сгенерировать отчёт",
+    "quickGenerateAds": "Сгенерировать Google Ads",
+    "quickExportCsv": "Экспорт CSV",
+    "quickActionNeedsProject": "Сначала создайте проект",
+    "quickActionNeedsCampaign": "Сначала сгенерируйте кампанию",
+    "recentReports": "Последние отчёты"
   },
   "projects": {
     "title": "Проекты",
@@ -119,11 +128,55 @@
     "ads": "Объявления",
     "generationError": "Ошибка генерации. Попробуйте ещё раз.",
     "reportSuccess": "Отчёт готов и добавлен в список ниже.",
-    "adsSuccess": "Кампания создана и добавлена в список ниже."
+    "adsSuccess": "Кампания создана и добавлена в список ниже.",
+    "sectionOverview": "Обзор проекта",
+    "sectionAiActions": "AI-действия",
+    "sectionReports": "Маркетинговые отчёты",
+    "sectionCampaigns": "Google Ads кампании и экспорт CSV",
+    "exportWarningTitle": "Перед экспортом обратите внимание:",
+    "exportWarningQuestion": "Всё равно экспортировать CSV?"
   },
   "reports": {
     "title": "Отчёты проекта",
     "empty": "Отчётов пока нет.",
-    "type": "Тип"
+    "type": "Тип",
+    "copy": "Скопировать отчёт",
+    "copied": "Скопировано!",
+    "open": "Открыть"
+  },
+  "adsViewer": {
+    "finalUrl": "Final URL",
+    "displayPath": "Display Path",
+    "adGroupsCount": "Групп объявлений",
+    "adGroupsShort": "групп",
+    "keywordsShort": "ключей",
+    "adsShort": "объявлений",
+    "keywords": "Ключевые слова",
+    "ads": "Объявления",
+    "keyword": "Ключевое слово",
+    "matchType": "Match Type",
+    "negativeKeywords": "Минус-слова",
+    "adLabel": "Реклама"
+  },
+  "quality": {
+    "label": "Campaign Quality",
+    "detailsTitle": "Проверка качества кампании",
+    "problems": {
+      "noAdGroups": "В кампании нет ни одной группы объявлений.",
+      "fewAds": "В некоторых группах меньше 2 объявлений.",
+      "headlineTooLong": "Есть заголовки длиннее 30 символов.",
+      "descriptionTooLong": "Есть описания длиннее 90 символов.",
+      "noFinalUrl": "Не указан Final URL."
+    },
+    "warnings": {
+      "fewKeywords": "В некоторых группах меньше 5 ключевых слов.",
+      "noCity": "Город проекта не упоминается в объявлениях.",
+      "noCta": "В описаниях объявлений не найден призыв к действию (CTA)."
+    }
+  },
+  "exportWarnings": {
+    "lowScore": "Campaign Quality Score ниже 80 (сейчас {score}/100).",
+    "limitsExceeded": "Есть объявления с превышением лимитов Google Ads.",
+    "noFinalUrl": "У кампании не указан Final URL."
   }
 }

@@ -51,7 +51,16 @@
     "openAiCostsFooter": "Costs use UTC. Remaining balance is estimated from OPENAI_MONTHLY_BUDGET_USD, not a direct prepaid balance from the Billing page.",
     "createProject": "New project",
     "recentProjects": "Recent projects",
-    "empty": "No projects yet. Create your first one to get started."
+    "empty": "No projects yet. Create your first one to get started.",
+    "keywords": "Keywords",
+    "ads": "Ads",
+    "quickActions": "Quick actions",
+    "quickGenerateReport": "Generate report",
+    "quickGenerateAds": "Generate Google Ads",
+    "quickExportCsv": "Export CSV",
+    "quickActionNeedsProject": "Create a project first",
+    "quickActionNeedsCampaign": "Generate a campaign first",
+    "recentReports": "Recent reports"
   },
   "projects": {
     "title": "Projects",
@@ -119,11 +128,55 @@
     "ads": "Ads",
     "generationError": "Generation failed. Please try again.",
     "reportSuccess": "Report is ready and added to the list below.",
-    "adsSuccess": "Campaign created and added to the list below."
+    "adsSuccess": "Campaign created and added to the list below.",
+    "sectionOverview": "Project overview",
+    "sectionAiActions": "AI actions",
+    "sectionReports": "Marketing reports",
+    "sectionCampaigns": "Google Ads campaigns & CSV export",
+    "exportWarningTitle": "Before exporting, please note:",
+    "exportWarningQuestion": "Export CSV anyway?"
   },
   "reports": {
     "title": "Project reports",
     "empty": "No reports yet.",
-    "type": "Type"
+    "type": "Type",
+    "copy": "Copy report",
+    "copied": "Copied!",
+    "open": "Open"
+  },
+  "adsViewer": {
+    "finalUrl": "Final URL",
+    "displayPath": "Display Path",
+    "adGroupsCount": "Ad groups",
+    "adGroupsShort": "groups",
+    "keywordsShort": "keywords",
+    "adsShort": "ads",
+    "keywords": "Keywords",
+    "ads": "Ads",
+    "keyword": "Keyword",
+    "matchType": "Match Type",
+    "negativeKeywords": "Negative keywords",
+    "adLabel": "Ad"
+  },
+  "quality": {
+    "label": "Campaign Quality",
+    "detailsTitle": "Campaign quality check",
+    "problems": {
+      "noAdGroups": "The campaign has no ad groups.",
+      "fewAds": "Some groups have fewer than 2 ads.",
+      "headlineTooLong": "Some headlines exceed 30 characters.",
+      "descriptionTooLong": "Some descriptions exceed 90 characters.",
+      "noFinalUrl": "Final URL is missing."
+    },
+    "warnings": {
+      "fewKeywords": "Some groups have fewer than 5 keywords.",
+      "noCity": "The project city is not mentioned in the ads.",
+      "noCta": "No call-to-action found in ad descriptions."
+    }
+  },
+  "exportWarnings": {
+    "lowScore": "Campaign Quality Score is below 80 (currently {score}/100).",
+    "limitsExceeded": "Some ads exceed Google Ads limits.",
+    "noFinalUrl": "The campaign has no Final URL."
   }
 }

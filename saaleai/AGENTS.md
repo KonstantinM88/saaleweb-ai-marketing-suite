@@ -23,6 +23,7 @@
 - Prisma adapter: `@prisma/adapter-pg`.
 - `next-intl` `4.12.0` для локалей `ru`, `de`, `en`; дефолтная локаль по README - `ru`.
 - Zod `4.3.6`.
+- `react-markdown` + `remark-gfm` для Markdown/GFM-рендера отчётов.
 - Tailwind CSS 4 + PostCSS.
 - ESLint 9 flat config.
 
@@ -104,6 +105,9 @@ app/
         page.tsx
       [id]/
         page.tsx
+        campaigns/
+          [campaignId]/
+            page.tsx
         reports/
           page.tsx
   api/
@@ -118,8 +122,12 @@ app/
 
 components/
   ads/
+    ad-preview-card.tsx
+    ads-campaign-viewer.tsx
     ads-campaign-preview.tsx
+    campaign-quality-badge.tsx
     csv-export-button.tsx
+    keyword-table.tsx
   layout/
     header.tsx
     sidebar.tsx
@@ -129,7 +137,10 @@ components/
     project-form.tsx
     project-list.tsx
   reports/
+    report-card.tsx
+    report-list.tsx
     report-view.tsx
+    report-viewer.tsx
   ui/
     button.tsx
     card.tsx
@@ -158,6 +169,10 @@ lib/
       marketing-master-prompt.ts
   csv/
     google-ads-editor.ts
+  ads/
+    campaign-quality.ts
+    export-warnings.ts
+    google-ads-limits.ts
   validations/
     ai-google-ads.ts
     ads.ts
@@ -168,6 +183,11 @@ messages/
   de.json
   en.json
   ru.json
+
+types/
+  ads.ts
+  project.ts
+  report.ts
 
 prisma/
   migrations/
@@ -383,3 +403,18 @@ npm run build           - OK
   - добавлены переводы RU/EN/DE для нового блока;
   - проверки после изменения: `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `npm run dev -- --port 3023`, `http://127.0.0.1:3023/ru/dashboard` вернул HTTP 200, после проверки процесс остановлен и порт `3023` освобождён.
+- Применён Stage 3 UI patch из `saaleai/temp/APPLY-STAGE-3.md` и `saaleai/temp/saaleai-stage3-ui-patch.zip`:
+  - установлены зависимости `react-markdown` и `remark-gfm`;
+  - добавлены типы `types/ads.ts`, `types/project.ts`, `types/report.ts`;
+  - добавлены helpers `lib/ads/google-ads-limits.ts`, `lib/ads/campaign-quality.ts`, `lib/ads/export-warnings.ts`;
+  - отчёты теперь отображаются через Markdown/GFM viewer `components/reports/report-viewer.tsx`, добавлены `report-card.tsx` и `report-list.tsx`;
+  - добавлен детальный просмотр Google Ads кампании: `components/ads/ads-campaign-viewer.tsx`, `ad-preview-card.tsx`, `keyword-table.tsx`, `campaign-quality-badge.tsx`;
+  - добавлен маршрут `app/[locale]/projects/[id]/campaigns/[campaignId]/page.tsx` с проверкой, что кампания принадлежит проекту из URL;
+  - `components/ads/ads-campaign-preview.tsx` стал компактной карточкой кампании с quality score, счётчиками, CSV export и ссылкой на детальный просмотр;
+  - `components/ads/csv-export-button.tsx` показывает confirm с предупреждениями перед экспортом, но экспорт не блокирует; предупреждающий emoji из пакета заменён на текстовый `!` в кнопке;
+  - `app/[locale]/dashboard/page.tsx` расширен счётчиками keywords/ads, quick actions и recent reports, при этом OpenAI spend block сохранён;
+  - `app/[locale]/projects/[id]/page.tsx` разделён на Overview, AI Actions, Marketing Reports, Campaigns + CSV Export, блок AI-кредитов сохранён;
+  - `messages/ru.json`, `messages/de.json`, `messages/en.json` заменены версией пакета с сохранёнными ключами AI credits/OpenAI spend и новыми секциями `adsViewer`, `quality`, `exportWarnings`;
+  - временная распакованная папка `saaleai/temp/stage3-ui-patch-extracted` удалена после применения, исходные `APPLY-STAGE-3.md` и zip оставлены в `temp`;
+  - проверки после изменения: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `npm run dev -- --port 3024`, HTTP 200 для `/ru/dashboard`, `/ru/projects/cmr9x2vec0000s8v6jph07fhy` и `/ru/projects/cmr9x2vec0000s8v6jph07fhy/campaigns/cmr9x51l90003s8v684qxq3mv`, после проверки процесс остановлен и порт `3024` освобождён.
