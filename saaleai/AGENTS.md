@@ -9,6 +9,7 @@
 - Не удалять и не переписывать историю ниже без явной просьбы пользователя. Новые заметки добавлять в конец раздела "Журнал".
 - Рабочий корень приложения: `D:\projects\SaaleWeb-Ai-marketing-suite\saaleai`.
 - Внешний корень распаковки: `D:\projects\SaaleWeb-Ai-marketing-suite`.
+- VS Code и Vercel дальше настраивать от рабочего корня `saaleai`; внешний корень нужен только как git root/контейнер репозитория.
 
 ## Назначение проекта
 
@@ -262,6 +263,12 @@ prisma.config.ts
 README.md
 tsconfig.json
 AGENTS.md
+vercel.json
+.vscode/
+  extensions.json
+  launch.json
+  settings.json
+  tasks.json
 ```
 
 ## Важные архитектурные заметки
@@ -518,3 +525,10 @@ npm run build           - OK
   - причина: root `npm install` на Vercel создает временный root `package-lock.json`, а приложение лежит в `saaleai`;
   - в `saaleai/next.config.ts` добавлено `turbopack.root: process.cwd()`, чтобы Next/Turbopack всегда считал workspace root папкой `saaleai`;
   - проверено локально из внешнего root: `npm run build` - OK, warning про workspace root больше не появляется, TypeScript завершается.
+- Пользователь перешел на работу из `D:\projects\SaaleWeb-Ai-marketing-suite\saaleai`:
+  - добавлены локальные настройки `saaleai/.vscode/*` для открытия именно папки `saaleai` в VS Code;
+  - `saaleai/.gitignore` разрешает коммитить `settings.json`, `extensions.json`, `launch.json`, `tasks.json` внутри `saaleai/.vscode`;
+  - команды VS Code теперь запускаются без `saaleai/` proxy: `npm run dev`, `npm run build`, `npm run lint`, `npm run prisma:generate`, `npm run prisma:migrate`;
+  - добавлен `saaleai/vercel.json` с прямыми командами `npm ci`, `npm run build`, `npm run dev`;
+  - для Vercel нужно выставить Project Settings -> Build and Deployment -> Root Directory = `saaleai`, чтобы он больше не собирал внешний proxy-root;
+  - git root при этом остается `D:\projects\SaaleWeb-Ai-marketing-suite`, поэтому commit/push можно делать как из внешнего root, так и из вложенной папки `saaleai`.
