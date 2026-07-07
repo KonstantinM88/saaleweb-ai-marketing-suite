@@ -80,8 +80,10 @@ SCANNER_CONCURRENCY="2"
 SCANNER_REQUEST_DELAY_MS="100"
 SCANNER_FETCH_TIMEOUT_MS="5000"
 SCANNER_TIME_BUDGET_MS="8000"
+SCANNER_COMPETITOR_MAX_PAGES="5"
 SCANNER_ENABLE_JS_RENDERING="false"
 SCANNER_JS_TIMEOUT_MS="10000"
+PAGESPEED_API_KEY=""
 ```
 
 Для `prisma:migrate` нужен реальный PostgreSQL и реальный `DATABASE_URL` в `.env`.
@@ -143,6 +145,8 @@ app/
       analyze-website/
         route.ts
       generate/
+        route.ts
+      pagespeed/
         route.ts
       scan-website/
         route.ts
@@ -228,8 +232,11 @@ lib/
       index.ts
     seo/
       index.ts
+    performance/
+      pagespeed.ts
     website/
       analyzer.ts
+      crawl-job.ts
       crawler.ts
       extractor.ts
       parser.ts
@@ -265,6 +272,8 @@ prisma/
     20260707040000_intelligence_layer/
       migration.sql
     20260707060000_site_crawler/
+      migration.sql
+    20260707180000_resumable_crawl_and_performance/
       migration.sql
     migration_lock.toml
   schema.prisma
@@ -313,7 +322,11 @@ vercel.json
 - Stage 6 crawler заменяет простой scan на BFS-обход сайта: same-origin, sitemap seeds, robots.txt Disallow, лимиты страниц/глубины/конкурентности/задержки, сохранение страниц в `CrawledPage`.
 - Для Vercel defaults scanner уменьшены: `SCANNER_MAX_PAGES=6`, `SCANNER_MAX_DEPTH=2`, `SCANNER_CONCURRENCY=2`, `SCANNER_REQUEST_DELAY_MS=100`, `SCANNER_FETCH_TIMEOUT_MS=5000`, `SCANNER_TIME_BUDGET_MS=8000`.
 - `SCANNER_ENABLE_JS_RENDERING` держать `false` на Vercel; код дополнительно игнорирует `true`, если `process.env.VERCEL === "1"`. Playwright JS-rendering предназначен только для VPS/Docker.
+- Stage 8 заменяет scan-route на возобновляемый chunked crawl: состояние очереди хранится в `CrawlJob`, каждый вызов `POST /api/intelligence/scan-website` обрабатывает один chunk в пределах `SCANNER_TIME_BUDGET_MS` и возвращает `202` до завершения, затем `201`.
 - `POST /api/intelligence/scan-website` имеет `runtime = "nodejs"` и `maxDuration = 10`, чтобы соответствовать Vercel Hobby limit и не запускаться как Edge.
+- Конкуренты анализируются мини-обходом: `SCANNER_COMPETITOR_MAX_PAGES=5`, глубина 1, crawl-статистика хранится в `CompetitorSnapshot.crawl`.
+- PageSpeed/Core Web Vitals вынесены в `POST /api/intelligence/pagespeed`, `runtime = "nodejs"`, `maxDuration = 60`; `PAGESPEED_API_KEY` опционален и нужен только для повышения квоты Google PSI.
+- Findings категории `PERFORMANCE` создаются только PageSpeed-модулем; `Analyze Website` их не трогает.
 - Rule-based intelligence (`lib/intelligence/*`) работает без OpenAI и не списывает AI-кредиты; кредиты тратятся только на финальную AI-генерацию.
 - Внутренние AI-кредиты по умолчанию работают как usage ledger, а не жесткий блокер: `AI_CREDITS_ENFORCE_LIMIT="false"`. Если нужно реально запрещать генерацию при нулевом балансе, поставить `AI_CREDITS_ENFORCE_LIMIT="true"`.
 - `POST /api/ai/generate-report` возвращает `409 INTELLIGENCE_NOT_READY`, если Intelligence Layer не готов; проверка стоит до списания кредитов.
@@ -621,3 +634,17 @@ npm run build           - OK
   - временная распакованная папка `saaleai/temp/stage7-edit-delete-ux-patch-extracted` удалена после применения;
   - проверки после изменения: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK; build manifest включает `/[locale]/projects/[id]/edit`;
   - runtime smoke: `next start --port 3030`, HTTP 200 для `/ru/projects/cmrat42dm002904jx6nid92d3`, `/ru/projects/cmrat42dm002904jx6nid92d3/edit`, `/ru/projects/cmrat42dm002904jx6nid92d3/campaigns/cmrataf3n000g04l7gh17fwz9`; после проверки порт `3030` освобождён.
+- Применён Stage 8 competitor crawl + PageSpeed patch из `saaleai/temp/APPLY-STAGE-8.md` и `saaleai/temp/saaleai-stage8-competitor-crawl-pagespeed-patch.zip`:
+  - добавлена и применена миграция `prisma/migrations/20260707180000_resumable_crawl_and_performance/migration.sql`;
+  - Prisma schema расширена `Project.crawlJob`, моделью `CrawlJob` и полем `CompetitorSnapshot.crawl`;
+  - `app/api/intelligence/scan-website/route.ts` теперь вызывает `runCrawlChunk(project)` и возвращает `202` с progress, пока очередь не обработана, и `201`, когда `done=true`;
+  - добавлен `lib/intelligence/website/crawl-job.ts`: хранит queue/enqueued/counters в БД, пишет `CrawledPage` инкрементально, финализирует `WebsiteSnapshot.contacts.crawl`;
+  - `components/intelligence/intelligence-actions.tsx` теперь повторяет scan endpoint до завершения и показывает progress `pagesDone/queued`, добавлена кнопка PageSpeed;
+  - добавлен `lib/intelligence/performance/pagespeed.ts` и route `app/api/intelligence/pagespeed/route.ts`; PSI metrics сохраняются в `IntelligenceResult kind="performance"`, findings пишутся в категорию `PERFORMANCE`;
+  - `lib/intelligence/competitors/scanner.ts` получил мини-обход конкурента и сохраняет crawl-статистику в snapshot;
+  - `app/[locale]/projects/[id]/intelligence/page.tsx` показывает карточку Performance/Core Web Vitals и crawl-строку конкурентов;
+  - `.env.example` обновлен без дубликата `SCANNER_TIME_BUDGET_MS`; добавлены `SCANNER_COMPETITOR_MAX_PAGES="5"` и `PAGESPEED_API_KEY=""`;
+  - локальный `.env` дополнен несекретными scanner/PageSpeed defaults без вывода секретов;
+  - временная распакованная папка `saaleai/temp/stage8-competitor-crawl-pagespeed-patch-extracted` удалена после применения;
+  - проверки: `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK; build manifest включает `/api/intelligence/pagespeed`;
+  - runtime smoke: `next start --port 3031`, HTTP 200 для `/ru/projects` и `/ru/projects/cmrb2tb920002dkv6kftaxhnn/intelligence`, `POST /api/intelligence/pagespeed` с пустым body вернул HTTP 400; после проверки порт `3031` освобождён.

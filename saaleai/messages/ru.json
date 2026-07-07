@@ -263,6 +263,14 @@
     "issueMissingDescription": "нет description",
     "issueMissingH1": "нет H1",
     "issueThinContent": "тонкий контент",
-    "issueHttpError": "ошибка HTTP"
+    "issueHttpError": "ошибка HTTP",
+    "scanProgress": "Обход сайта: {pages} страниц готово, в очереди {queued}…",
+    "scanTooLarge": "Сайт слишком большой — обход остановлен. Увеличьте SCANNER_MAX_PAGES осознанно или обратитесь к разработчику.",
+    "pageSpeed": "PageSpeed",
+    "pageSpeedRunning": "PageSpeed...",
+    "pageSpeedHint": "Google PageSpeed анализирует сайт — обычно 15–40 секунд.",
+    "performanceSection": "Performance (Core Web Vitals)",
+    "performanceMeta": "Источник данных: {source} · стратегия: {strategy}. HIGH/MEDIUM-проблемы добавлены в Findings (категория PERFORMANCE).",
+    "competitorCrawlStats": "Обход: {pages} страниц · с проблемами: {issues} · среднее слов: {words}"
   }
 }

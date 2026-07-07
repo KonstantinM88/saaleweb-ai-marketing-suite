@@ -14,14 +14,36 @@ type IntelligenceActionsProps = {
   hasCompetitors: boolean;
 };
 
-type StepKey = "scan" | "analyze" | "competitors" | "generate";
+type StepKey = "scan" | "analyze" | "competitors" | "generate" | "pagespeed";
 
 const ENDPOINTS: Record<StepKey, string> = {
   scan: "/api/intelligence/scan-website",
   analyze: "/api/intelligence/analyze-website",
   competitors: "/api/intelligence/analyze-competitors",
   generate: "/api/intelligence/generate",
+  pagespeed: "/api/intelligence/pagespeed",
 };
+
+/** Safety guard for the chunked-crawl loop. */
+const MAX_SCAN_CHUNKS = 100;
+
+type ScanProgress = {
+  done: boolean;
+  pagesDone: number;
+  queued: number;
+};
+
+function readScanProgress(data: unknown): ScanProgress | null {
+  if (!data || typeof data !== "object" || !("progress" in data)) return null;
+  const progress = (data as { progress: unknown }).progress;
+  if (!progress || typeof progress !== "object") return null;
+  const record = progress as Record<string, unknown>;
+  return {
+    done: record.done === true,
+    pagesDone: typeof record.pagesDone === "number" ? record.pagesDone : 0,
+    queued: typeof record.queued === "number" ? record.queued : 0,
+  };
+}
 
 export function IntelligenceActions({
   projectId,
@@ -35,13 +57,61 @@ export function IntelligenceActions({
   const [pending, setPending] = useState<StepKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<StepKey | null>(null);
+  const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
 
   async function run(step: StepKey) {
     setPending(step);
     setError(null);
     setDone(null);
+    setScanProgress(null);
 
     try {
+      // Scan Website is a resumable chunked crawl: the endpoint returns
+      // 202 + progress until the queue is drained, then 201 + done.
+      // We keep calling it and show live progress between chunks.
+      if (step === "scan") {
+        for (let chunk = 0; chunk < MAX_SCAN_CHUNKS; chunk += 1) {
+          const response = await fetch(ENDPOINTS.scan, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ projectId }),
+          });
+
+          if (!response.ok && response.status !== 202) {
+            let message: string | null = null;
+            try {
+              const data: unknown = await response.json();
+              if (
+                data &&
+                typeof data === "object" &&
+                "message" in data &&
+                typeof data.message === "string"
+              ) {
+                message = data.message;
+              }
+            } catch {
+              // non-JSON error body
+            }
+            setError(message ?? t("stepFailed"));
+            return;
+          }
+
+          const data: unknown = await response.json().catch(() => null);
+          const progress = readScanProgress(data);
+          setScanProgress(progress);
+
+          if (!progress || progress.done) {
+            setDone("scan");
+            router.refresh();
+            return;
+          }
+        }
+
+        // MAX_SCAN_CHUNKS reached — extremely large site
+        setError(t("scanTooLarge"));
+        return;
+      }
+
       const response = await fetch(ENDPOINTS[step], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -116,6 +186,14 @@ export function IntelligenceActions({
       completed: false,
       hint: !hasWebsite || hasFindings ? undefined : t("analyzeFirstHint"),
     },
+    {
+      key: "pagespeed",
+      label: t("pageSpeed"),
+      pendingLabel: t("pageSpeedRunning"),
+      enabled: hasWebsite,
+      completed: false,
+      hint: hasWebsite ? undefined : t("noWebsiteHint"),
+    },
   ];
 
   return (
@@ -141,6 +219,20 @@ export function IntelligenceActions({
           </div>
         ))}
       </div>
+
+      {pending === "scan" && scanProgress && (
+        <p className="text-xs text-brand-700" role="status" aria-live="polite">
+          {t("scanProgress", {
+            pages: scanProgress.pagesDone,
+            queued: scanProgress.queued,
+          })}
+        </p>
+      )}
+      {pending === "pagespeed" && (
+        <p className="text-xs text-brand-700" role="status">
+          {t("pageSpeedHint")}
+        </p>
+      )}
 
       {done && (
         <p className="text-xs font-medium text-brand-700" role="status">

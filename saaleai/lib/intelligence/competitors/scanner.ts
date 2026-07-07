@@ -1,6 +1,7 @@
 import type { Competitor, Project } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { extractWebsite } from "@/lib/intelligence/website/extractor";
+import { crawlSite } from "@/lib/intelligence/website/crawler";
 import type { WebsiteExtraction } from "@/lib/intelligence/website/types";
 import { deriveCompetitorSummary } from "./analyzer";
 
@@ -28,7 +29,39 @@ export async function scanCompetitor(
 
   const summary = deriveCompetitorSummary(extraction);
 
+  // Mini-crawl of the competitor site: small page cap + shared time budget,
+  // reusing the stage-6 crawler (its Vercel time budget applies too).
+  const competitorMaxPages = Number(process.env.SCANNER_COMPETITOR_MAX_PAGES);
+  const crawl = await crawlSite(extraction.url, {
+    maxPages:
+      Number.isFinite(competitorMaxPages) && competitorMaxPages > 0
+        ? competitorMaxPages
+        : 5,
+    maxDepth: 1,
+    concurrency: 2,
+  });
+
+  const okPages = crawl.pages.filter(
+    (page) => page.status > 0 && page.status < 400
+  );
+
+  const crawlSummary = {
+    pagesCrawled: okPages.length,
+    pagesFailed: crawl.stats.pagesFailed,
+    pagesWithIssues: okPages.filter((page) => page.issues.length > 0).length,
+    avgWordCount:
+      okPages.length > 0
+        ? Math.round(
+            okPages.reduce((sum, page) => sum + page.wordCount, 0) /
+              okPages.length
+          )
+        : 0,
+    timeBudgetReached: crawl.stats.timeBudgetReached,
+    maxPagesReached: crawl.stats.maxPagesReached,
+  };
+
   const data = {
+    crawl: crawlSummary,
     title: summary.title,
     description: summary.description,
     services: summary.services,

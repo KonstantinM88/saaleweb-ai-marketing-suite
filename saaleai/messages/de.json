@@ -263,6 +263,14 @@
     "issueMissingDescription": "keine Description",
     "issueMissingH1": "kein H1",
     "issueThinContent": "dünner Inhalt",
-    "issueHttpError": "HTTP-Fehler"
+    "issueHttpError": "HTTP-Fehler",
+    "scanProgress": "Website-Crawl: {pages} Seiten fertig, {queued} in der Warteschlange…",
+    "scanTooLarge": "Die Website ist zu groß — der Crawl wurde gestoppt. Erhöhen Sie SCANNER_MAX_PAGES bewusst.",
+    "pageSpeed": "PageSpeed",
+    "pageSpeedRunning": "PageSpeed...",
+    "pageSpeedHint": "Google PageSpeed analysiert die Website — normalerweise 15–40 Sekunden.",
+    "performanceSection": "Performance (Core Web Vitals)",
+    "performanceMeta": "Datenquelle: {source} · Strategie: {strategy}. HIGH/MEDIUM-Probleme wurden zu den Findings hinzugefügt (Kategorie PERFORMANCE).",
+    "competitorCrawlStats": "Crawl: {pages} Seiten · mit Problemen: {issues} · Ø Wörter: {words}"
   }
 }

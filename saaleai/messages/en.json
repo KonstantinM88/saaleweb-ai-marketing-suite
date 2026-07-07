@@ -263,6 +263,14 @@
     "issueMissingDescription": "no description",
     "issueMissingH1": "no H1",
     "issueThinContent": "thin content",
-    "issueHttpError": "HTTP error"
+    "issueHttpError": "HTTP error",
+    "scanProgress": "Site crawl: {pages} pages done, {queued} queued…",
+    "scanTooLarge": "The site is too large — the crawl was stopped. Raise SCANNER_MAX_PAGES deliberately.",
+    "pageSpeed": "PageSpeed",
+    "pageSpeedRunning": "PageSpeed...",
+    "pageSpeedHint": "Google PageSpeed is analyzing the site — usually 15–40 seconds.",
+    "performanceSection": "Performance (Core Web Vitals)",
+    "performanceMeta": "Data source: {source} · strategy: {strategy}. HIGH/MEDIUM issues were added to Findings (PERFORMANCE category).",
+    "competitorCrawlStats": "Crawl: {pages} pages · with issues: {issues} · avg words: {words}"
   }
 }

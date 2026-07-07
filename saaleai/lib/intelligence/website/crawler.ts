@@ -87,7 +87,7 @@ export function normalizeUrl(url: string): string {
   }
 }
 
-function extractPageData(
+export function extractPageData(
   html: string,
   url: string,
   status: number,

@@ -30,6 +30,7 @@ model Project {
   competitors     Competitor[]
   intelligence    IntelligenceResult[]
   crawledPages    CrawledPage[]
+  crawlJob        CrawlJob?
   aiCreditTransactions AiCreditTransaction[]
 }
 
@@ -190,6 +191,7 @@ model CompetitorSnapshot {
   socialLinks   Json?
   advantages    Json?
   disadvantages Json?
+  crawl         Json?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -228,4 +230,23 @@ model CrawledPage {
 
   @@unique([projectId, url])
   @@index([projectId])
+}
+
+model CrawlJob {
+  id              String   @id @default(cuid())
+  projectId       String   @unique
+  status          String   @default("running")
+  startUrl        String
+  origin          String
+  robotsText      String?
+  queue           Json
+  enqueued        Json
+  pagesDone       Int      @default(0)
+  pagesFailed     Int      @default(0)
+  blockedByRobots Int      @default(0)
+  maxPagesReached Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }

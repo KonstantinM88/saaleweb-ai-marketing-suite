@@ -98,6 +98,37 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
     ? buildAnalyticsIntelligence(site)
     : null;
 
+  const performanceRow = project.intelligence.find(
+    (result) => result.kind === "performance"
+  );
+  const performanceData =
+    performanceRow &&
+    performanceRow.data &&
+    typeof performanceRow.data === "object" &&
+    !Array.isArray(performanceRow.data)
+      ? (performanceRow.data as Record<string, unknown>)
+      : null;
+  const performance = performanceData
+    ? {
+        performanceScore:
+          typeof performanceData.performanceScore === "number"
+            ? performanceData.performanceScore
+            : null,
+        lcpMs:
+          typeof performanceData.lcpMs === "number"
+            ? performanceData.lcpMs
+            : null,
+        cls:
+          typeof performanceData.cls === "number" ? performanceData.cls : null,
+        inpMs:
+          typeof performanceData.inpMs === "number"
+            ? performanceData.inpMs
+            : null,
+        source: String(performanceData.source ?? "lab"),
+        strategy: String(performanceData.strategy ?? "mobile"),
+      }
+    : null;
+
   return (
     <div className="grid gap-6">
       <div>
@@ -328,6 +359,24 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
                         </span>{" "}
                         {view.disadvantages.join("; ") || "—"}
                       </p>
+                      {(() => {
+                        const crawl =
+                          competitor.snapshot?.crawl &&
+                          typeof competitor.snapshot.crawl === "object" &&
+                          !Array.isArray(competitor.snapshot.crawl)
+                            ? (competitor.snapshot.crawl as Record<string, unknown>)
+                            : null;
+                        if (!crawl) return null;
+                        return (
+                          <p className="text-[11px] text-ink-400">
+                            {t("competitorCrawlStats", {
+                              pages: Number(crawl.pagesCrawled ?? 0),
+                              issues: Number(crawl.pagesWithIssues ?? 0),
+                              words: Number(crawl.avgWordCount ?? 0),
+                            })}
+                          </p>
+                        );
+                      })()}
                     </div>
                   )}
                 </CardContent>
@@ -378,6 +427,54 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
                 </p>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ---------- Performance (PageSpeed / Core Web Vitals) ---------- */}
+      {performance && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("performanceSection")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            <div className="flex flex-wrap items-center gap-4 text-sm text-ink-600">
+              {performance.performanceScore !== null && (
+                <span
+                  className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${scoreColor(performance.performanceScore)}`}
+                >
+                  Performance: {performance.performanceScore}/100
+                </span>
+              )}
+              <span>
+                LCP:{" "}
+                <span className="font-medium text-ink-900">
+                  {performance.lcpMs !== null
+                    ? `${(performance.lcpMs / 1000).toFixed(1)} c`
+                    : "—"}
+                </span>
+              </span>
+              <span>
+                CLS:{" "}
+                <span className="font-medium text-ink-900">
+                  {performance.cls !== null ? performance.cls.toFixed(2) : "—"}
+                </span>
+              </span>
+              <span>
+                INP:{" "}
+                <span className="font-medium text-ink-900">
+                  {performance.inpMs !== null
+                    ? `${Math.round(performance.inpMs)} мс`
+                    : "—"}
+                </span>
+              </span>
+            </div>
+            <p className="text-[11px] text-ink-400">
+              {t("performanceMeta", {
+                source: performance.source,
+                strategy: performance.strategy,
+              })}
+            </p>
           </CardContent>
         </Card>
       )}

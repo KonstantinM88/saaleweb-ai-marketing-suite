@@ -116,6 +116,7 @@ export const FINDING_CATEGORIES = [
   "ANALYTICS",
   "WEBSITE",
   "CONTENT",
+  "PERFORMANCE",
 ] as const;
 
 export const FINDING_SEVERITIES = [

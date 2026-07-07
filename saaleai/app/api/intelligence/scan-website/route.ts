@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateRequestSchema } from "@/lib/validations/ads";
-import { crawlAndStoreWebsite } from "@/lib/intelligence/website/extractor";
+import { runCrawlChunk } from "@/lib/intelligence/website/crawl-job";
 
 export const runtime = "nodejs";
 export const maxDuration = 10;
@@ -31,8 +31,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { snapshot, crawl } = await crawlAndStoreWebsite(project);
-    return NextResponse.json({ snapshot, crawl: crawl.stats }, { status: 201 });
+    // Resumable chunked crawl: each call processes pages within the time
+    // budget and returns progress; the client repeats until done=true.
+    const progress = await runCrawlChunk(project);
+    return NextResponse.json({ progress }, { status: progress.done ? 201 : 202 });
   } catch (error) {
     console.error("scan-website failed:", error);
     const message = error instanceof Error ? error.message : "Website scan failed";
