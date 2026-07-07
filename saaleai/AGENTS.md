@@ -541,3 +541,8 @@ npm run build           - OK
   - удалены все зависимости от `Prisma.*`: `app/[locale]/projects/[id]/intelligence/page.tsx`, `lib/intelligence/generate.ts`, `lib/ai/credits.ts`;
   - вместо `Prisma.ProjectGetPayload` используется явный intersection type из model-типов, вместо `Prisma.InputJsonValue/InputJsonObject` - локальные JSON-типы;
   - проверено из `saaleai`: `rg` по `Prisma.` без рабочих совпадений, `npx tsc --noEmit` - OK, `npm run lint` - OK, `npm run build` - OK.
+- По Vercel build-логу коммита `e689e37` TypeScript упал на `Module '"@prisma/client"' has no exported member 'AuditFinding'`:
+  - причина: в чистом Vercel окружении Prisma Client не был сгенерирован перед `next build`, поэтому TypeScript видел дефолтный/stub `@prisma/client` без моделей схемы;
+  - в `saaleai/package.json` добавлены `postinstall: prisma generate` и `prebuild: prisma generate`;
+  - теперь и install-фаза, и build-фаза гарантированно генерируют Prisma Client перед typecheck;
+  - проверено из `saaleai`: `npm run prisma:generate` - OK, `npx tsc --noEmit` - OK, `npm run lint` - OK, `npm run build` - OK; в build-логе видно выполнение `prebuild`.
