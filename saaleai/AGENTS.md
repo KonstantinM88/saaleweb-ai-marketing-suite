@@ -507,3 +507,9 @@ npm run build           - OK
   - временная распакованная папка `saaleai/temp/stage5-intelligence-patch-extracted` удаляется после применения, исходные `APPLY-STAGE-5.md` и zip оставлены в `temp`;
   - проверки после изменения: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK, `git diff --check` - только предупреждения LF->CRLF без ошибок whitespace;
   - runtime smoke: `npm run dev -- --port 3027`, HTTP 200 для `/ru/dashboard`, `/ru/projects`, `/ru/projects/new`, `/ru/projects/cmr9x2vec0000s8v6jph07fhy` и `/ru/projects/cmr9x2vec0000s8v6jph07fhy/intelligence`, после проверки процесс остановлен и порт `3027` освобождён.
+- По Vercel build-логу деплой коммита `63313e1` запускался из внешнего root:
+  - Vercel выполнил install во внешнем root, где `package.json` содержит только proxy scripts и не содержит зависимостей Next.js;
+  - затем запускался `npm run build`, который проксирует в `saaleai`, но в чистом окружении зависимости `saaleai` не были установлены;
+  - в root `package.json` добавлен lifecycle script `postinstall: npm --prefix saaleai install`, чтобы Vercel при install ставил зависимости вложенного приложения;
+  - проверено локально: `npm run postinstall` из внешнего root - OK, `npm run build` из внешнего root - OK.
+  - Более чистая настройка Vercel на будущее: в Project Settings -> Build and Deployment -> Root Directory указать `saaleai`, тогда Vercel будет устанавливать и собирать Next.js приложение напрямую из рабочей папки.

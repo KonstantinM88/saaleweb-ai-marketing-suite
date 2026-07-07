@@ -2,6 +2,7 @@
   "name": "saaleweb-ai-marketing-suite",
   "private": true,
   "scripts": {
+    "postinstall": "npm --prefix saaleai install",
     "dev": "npm --prefix saaleai run dev --",
     "build": "npm --prefix saaleai run build --",
     "start": "npm --prefix saaleai run start --",
