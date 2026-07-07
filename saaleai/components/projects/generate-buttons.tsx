@@ -7,17 +7,35 @@ import { Button } from "@/components/ui/button";
 
 type GenerateButtonsProps = {
   projectId: string;
+  credits: {
+    balance: number;
+    costs: {
+      report: number;
+      ads: number;
+    };
+  };
 };
 
-export function GenerateButtons({ projectId }: GenerateButtonsProps) {
+type Status =
+  | { state: "idle" }
+  | { state: "success"; kind: "report" | "ads" }
+  | {
+      state: "error";
+      message: string | null;
+      code?: string;
+      balance?: number;
+      required?: number;
+    };
+
+export function GenerateButtons({ projectId, credits }: GenerateButtonsProps) {
   const t = useTranslations("project");
   const router = useRouter();
   const [pending, setPending] = useState<"report" | "ads" | null>(null);
-  const [error, setError] = useState(false);
+  const [status, setStatus] = useState<Status>({ state: "idle" });
 
   async function generate(kind: "report" | "ads") {
     setPending(kind);
-    setError(false);
+    setStatus({ state: "idle" });
 
     const endpoint =
       kind === "report" ? "/api/ai/generate-report" : "/api/ai/generate-google-ads";
@@ -30,30 +48,106 @@ export function GenerateButtons({ projectId }: GenerateButtonsProps) {
       });
 
       if (!response.ok) {
-        throw new Error(`Request failed: ${response.status}`);
+        let errorState: Extract<Status, { state: "error" }> = {
+          state: "error",
+          message: null,
+        };
+        try {
+          const data: unknown = await response.json();
+          if (data && typeof data === "object") {
+            errorState = {
+              state: "error",
+              message:
+                "message" in data && typeof data.message === "string"
+                  ? data.message
+                  : null,
+              code:
+                "code" in data && typeof data.code === "string"
+                  ? data.code
+                  : undefined,
+              balance:
+                "balance" in data && typeof data.balance === "number"
+                  ? data.balance
+                  : undefined,
+              required:
+                "required" in data && typeof data.required === "number"
+                  ? data.required
+                  : undefined,
+            };
+          }
+        } catch {
+          // response body was not JSON — keep the generic message
+        }
+        setStatus(errorState);
+        return;
       }
 
+      setStatus({ state: "success", kind });
+      // Refresh server components so the new report/campaign appears
+      // without a full page reload
       router.refresh();
     } catch {
-      setError(true);
+      setStatus({ state: "error", message: null });
     } finally {
       setPending(null);
     }
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button onClick={() => generate("report")} disabled={pending !== null}>
-        {pending === "report" ? t("generatingReport") : t("generateReport")}
-      </Button>
-      <Button
-        variant="secondary"
-        onClick={() => generate("ads")}
-        disabled={pending !== null}
-      >
-        {pending === "ads" ? t("generatingAds") : t("generateAds")}
-      </Button>
-      {error && <p className="text-xs text-red-600">{t("generationError")}</p>}
+    <div className="grid gap-3">
+      <div className="rounded-lg border border-line bg-white px-4 py-3">
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-400">
+          {t("aiCreditBalance")}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-700">
+          <span className="text-lg font-bold text-ink-900">{credits.balance}</span>
+          <span>
+            {t("reportCost", { cost: credits.costs.report })}
+          </span>
+          <span>
+            {t("adsCost", { cost: credits.costs.ads })}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          onClick={() => generate("report")}
+          disabled={pending !== null || credits.balance < credits.costs.report}
+        >
+          {pending === "report" ? t("generatingReport") : t("generateReport")}
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => generate("ads")}
+          disabled={pending !== null || credits.balance < credits.costs.ads}
+        >
+          {pending === "ads" ? t("generatingAds") : t("generateAds")}
+        </Button>
+      </div>
+
+      {status.state === "success" && (
+        <p className="text-xs font-medium text-brand-700" role="status">
+          {status.kind === "report" ? t("reportSuccess") : t("adsSuccess")}
+        </p>
+      )}
+
+      {status.state === "error" && (
+        <p className="text-xs text-red-600" role="alert">
+          {t("generationError")}
+          {" "}
+          {status.code === "INSUFFICIENT_AI_CREDITS" &&
+          typeof status.required === "number" &&
+          typeof status.balance === "number"
+            ? t("insufficientCredits", {
+                required: status.required,
+                balance: status.balance,
+              })
+            : status.message
+              ? `— ${status.message}`
+              : ""}
+        </p>
+      )}
     </div>
   );
 }

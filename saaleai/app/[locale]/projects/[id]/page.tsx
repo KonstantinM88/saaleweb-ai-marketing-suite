@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
+import { getAiCreditSummary } from "@/lib/ai/credits";
 import { Link } from "@/i18n/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GenerateButtons } from "@/components/projects/generate-buttons";
@@ -21,21 +22,24 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const t = await getTranslations("project");
   const tCommon = await getTranslations("common");
 
-  const project = await prisma.project.findUnique({
-    where: { id },
-    include: {
-      reports: { orderBy: { createdAt: "desc" }, take: 3 },
-      adsCampaigns: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          adGroups: {
-            orderBy: { createdAt: "asc" },
-            include: { keywords: true, ads: true },
+  const [project, credits] = await Promise.all([
+    prisma.project.findUnique({
+      where: { id },
+      include: {
+        reports: { orderBy: { createdAt: "desc" }, take: 3 },
+        adsCampaigns: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            adGroups: {
+              orderBy: { createdAt: "asc" },
+              include: { keywords: true, ads: true },
+            },
           },
         },
       },
-    },
-  });
+    }),
+    getAiCreditSummary(),
+  ]);
 
   if (!project) {
     notFound();
@@ -85,7 +89,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </CardContent>
       </Card>
 
-      <GenerateButtons projectId={project.id} />
+      <GenerateButtons projectId={project.id} credits={credits} />
 
       <section className="grid gap-4">
         <div className="flex items-center justify-between">

@@ -1,4 +1,4 @@
-import type { Project } from "@prisma/client";
+import type { Project, Report } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { generateAIText } from "@/lib/ai/provider";
 import { marketingMasterPrompt } from "@/lib/ai/prompts/marketing-master-prompt";
@@ -6,22 +6,28 @@ import { marketingMasterPrompt } from "@/lib/ai/prompts/marketing-master-prompt"
 function buildProjectContext(project: Project): string {
   const lines = [
     `Название компании: ${project.name}`,
-    project.website ? `Сайт: ${project.website}` : null,
-    project.industry ? `Отрасль: ${project.industry}` : null,
-    project.city ? `Город: ${project.city}` : null,
-    project.country ? `Страна: ${project.country}` : null,
-    project.phone ? `Телефон: ${project.phone}` : null,
-    project.email ? `Email: ${project.email}` : null,
+    `Сайт: ${project.website ?? "не указан"}`,
+    `Отрасль: ${project.industry ?? "не указана"}`,
+    `Город: ${project.city ?? "не указан"}`,
+    `Страна: ${project.country ?? "не указана"}`,
+    `Телефон: ${project.phone ?? "не указан"}`,
+    `Email: ${project.email ?? "не указан"}`,
     `Услуги: ${project.services}`,
-    project.advantages ? `Преимущества: ${project.advantages}` : null,
-    project.budget ? `Рекламный бюджет: ${project.budget}` : null,
+    `Преимущества: ${project.advantages ?? "не указаны"}`,
+    `Рекламный бюджет: ${project.budget ?? "не указан"}`,
     `Язык проекта: ${project.language}`,
   ];
 
-  return lines.filter(Boolean).join("\n");
+  return lines.join("\n");
 }
 
-export async function generateMarketingReport(projectId: string) {
+/**
+ * Generates a Markdown marketing report via the AI provider
+ * and stores it as a Report row.
+ */
+export async function generateMarketingReport(
+  projectId: string
+): Promise<Report | null> {
   const project = await prisma.project.findUnique({ where: { id: projectId } });
 
   if (!project) {
@@ -41,7 +47,7 @@ export async function generateMarketingReport(projectId: string) {
     data: {
       projectId: project.id,
       type: "marketing",
-      title: `Marketing report — ${project.name}`,
+      title: "Marketing Strategy Report",
       content,
     },
   });

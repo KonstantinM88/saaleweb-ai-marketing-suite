@@ -61,6 +61,13 @@ $env:Path = 'C:\Program Files\nodejs;' + $env:Path
 ```env
 DATABASE_URL="postgresql://user:password@localhost:5432/saaleai"
 OPENAI_API_KEY=""
+OPENAI_MODEL="gpt-4.1-mini"
+OPENAI_ADMIN_KEY=""
+OPENAI_MONTHLY_BUDGET_USD=""
+OPENAI_COST_PROJECT_IDS=""
+AI_CREDITS_INITIAL_BALANCE="100"
+AI_CREDITS_REPORT_COST="5"
+AI_CREDITS_ADS_COST="20"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
@@ -140,8 +147,10 @@ lib/
   actions/
     projects.ts
   ai/
+    credits.ts
     generate-google-ads.ts
     generate-report.ts
+    openai-costs.ts
     provider.ts
     prompts/
       csv-prompt.ts
@@ -150,6 +159,7 @@ lib/
   csv/
     google-ads-editor.ts
   validations/
+    ai-google-ads.ts
     ads.ts
     project.ts
   prisma.ts
@@ -162,6 +172,8 @@ messages/
 prisma/
   migrations/
     20260706220618_init/
+      migration.sql
+    20260706233851_add_ai_credits/
       migration.sql
     migration_lock.toml
   schema.prisma
@@ -192,8 +204,10 @@ AGENTS.md
   - `app/[locale]/projects/page.tsx`
   - `app/[locale]/projects/[id]/page.tsx`
   - `app/[locale]/projects/[id]/reports/page.tsx`
-- AI-провайдер сейчас заглушка в `lib/ai/provider.ts`; подключение OpenAI ожидается там.
-- Генератор Google Ads пытается парсить JSON от AI и имеет deterministic fallback.
+- AI-провайдер в `lib/ai/provider.ts` подключен к OpenAI Responses API через пакет `openai`; без `OPENAI_API_KEY` приложение работает в fallback mode.
+- `.env.example` и `.env` содержат `OPENAI_MODEL`, дефолт этапа 2: `gpt-4.1-mini`.
+- Генератор Google Ads использует `generateAIJson<T>` и Zod-схемы из `lib/validations/ai-google-ads.ts`; fallback трёхъязычный `ru/de/en`.
+- `generateGoogleAds(project)` теперь чистая функция без записи в БД; сохранение Campaign → AdGroups → Keywords/Ads выполняется в `app/api/ai/generate-google-ads/route.ts`.
 - CSV экспорт находится в `app/api/export/google-ads-csv/route.ts` и `lib/csv/google-ads-editor.ts`.
 - Next.js 16 использует file convention `proxy.ts`; старый `middleware.ts` был переименован в `proxy.ts`, чтобы убрать deprecation warning.
 
@@ -332,3 +346,40 @@ npm run build           - OK
   - форма создания проекта дополнительно переведена с React-state controlled draft на DOM-based persistence, чтобы ввод не терялся при full reload/dev refresh и при выборе города через browser autocomplete;
   - `npm run lint` из внешнего корня - OK;
   - `npm run build` из внешнего корня - OK.
+- Применён Stage 2 patch из `saaleai/temp/APPLY-STAGE-2.md` и `saaleai/temp/saaleai-stage2-openai-patch.zip`:
+  - установлен `openai@6.45.0`;
+  - обновлены `.env.example`, `lib/ai/provider.ts`, `lib/ai/prompts/google-ads-prompt.ts`, `lib/ai/generate-google-ads.ts`, `lib/ai/generate-report.ts`, API routes генерации, `components/projects/generate-buttons.tsx`, `messages/ru.json`, `messages/de.json`, `messages/en.json`;
+  - добавлен `lib/validations/ai-google-ads.ts`;
+  - в реальный `.env` добавлен `OPENAI_MODEL="gpt-4.1-mini"` без вывода секретов;
+  - API ошибки генерации теперь возвращают `{error: true, message}`;
+  - UI генерации показывает success/error статус и делает `router.refresh()` без полной перезагрузки;
+  - Prisma schema не менялась, миграция не требовалась;
+  - `saaleai/temp/` добавлен в root `.gitignore` и app `.gitignore`; временная распакованная папка удалена, исходные `APPLY-STAGE-2.md` и zip оставлены;
+  - `npm run lint` из внешнего корня - OK;
+  - `npm run build` из внешнего корня - OK.
+- По dev-логам реальный OpenAI ответ для Google Ads иногда возвращает headlines длиннее лимита Google Ads 30 символов, что давало `AI response failed validation` и HTTP 500 на `/api/ai/generate-google-ads`.
+  - Исправлено в `lib/validations/ai-google-ads.ts`: `headline1/2/3`, `description1/2`, `path1/2` теперь сначала `trim` и обрезаются до лимитов `30/90/15`, затем валидируются.
+  - Структурная валидация Zod сохранена: пустые обязательные тексты, неверные matchType и битая структура всё ещё считаются ошибками.
+  - `npm run lint` из внешнего корня - OK.
+  - `npm run build` из внешнего корня - OK.
+- Добавлен внутренний баланс AI-кредитов для генерации отчётов и Google Ads:
+  - в Prisma добавлена модель `AiCreditTransaction` и связь `Project.aiCreditTransactions`;
+  - создан сервис `lib/ai/credits.ts` с ledger-балансом, стартовым начислением, проверкой доступности и списанием кредитов;
+  - настройки окружения добавлены в `.env.example` и реальный `.env` без вывода секретов: `AI_CREDITS_INITIAL_BALANCE`, `AI_CREDITS_REPORT_COST`, `AI_CREDITS_ADS_COST`;
+  - дефолты: стартовый баланс `100`, отчёт `5`, Google Ads `20`;
+  - API routes `/api/ai/generate-report` и `/api/ai/generate-google-ads` проверяют баланс и возвращают HTTP `402` с кодом `INSUFFICIENT_AI_CREDITS`, если кредитов не хватает;
+  - дашборд показывает текущий баланс кредитов отдельной карточкой, страница проекта показывает баланс и стоимость операций рядом с кнопками генерации;
+  - добавлены переводы для новых UI-ключей в `messages/ru.json`, `messages/de.json`, `messages/en.json`;
+  - создана и применена миграция `prisma/migrations/20260706233851_add_ai_credits/migration.sql` к Neon PostgreSQL;
+  - проверки после изменения: `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK.
+  - runtime smoke: `npm run dev -- --port 3022`, `http://127.0.0.1:3022/ru/dashboard` вернул HTTP 200, после проверки процесс остановлен и порт `3022` освобождён.
+- Добавлен блок реальных расходов OpenAI на дашборд:
+  - создан server-side сервис `lib/ai/openai-costs.ts`, который читает OpenAI Costs API `GET https://api.openai.com/v1/organization/costs`;
+  - добавлены env-ключи `OPENAI_ADMIN_KEY`, `OPENAI_MONTHLY_BUDGET_USD`, `OPENAI_COST_PROJECT_IDS` в `.env.example` и реальный `.env` без вывода секретов;
+  - `OPENAI_ADMIN_KEY` нужен именно для Admin/Costs API и не передаётся в браузер;
+  - дашборд показывает расходы OpenAI за текущий месяц, сегодня, последние 7 дней и примерный остаток от `OPENAI_MONTHLY_BUDGET_USD`;
+  - если `OPENAI_ADMIN_KEY` не заполнен, блок показывает состояние настройки вместо ошибки страницы;
+  - точный prepaid balance из Billing page через официальный публичный endpoint не используется; остаток в UI является оценкой `budget - monthToDate`;
+  - добавлены переводы RU/EN/DE для нового блока;
+  - проверки после изменения: `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `npm run dev -- --port 3023`, `http://127.0.0.1:3023/ru/dashboard` вернул HTTP 200, после проверки процесс остановлен и порт `3023` освобождён.

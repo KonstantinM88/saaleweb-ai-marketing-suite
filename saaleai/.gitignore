@@ -15,6 +15,9 @@
 /.swc
 /coverage
 
+# Local patch/input bundles
+/temp
+
 # Environment files
 .env*
 !.env.example

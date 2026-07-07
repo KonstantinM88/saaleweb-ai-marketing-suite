@@ -1,14 +1,15 @@
 import type { Project } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { generateAIText } from "@/lib/ai/provider";
+import { generateAIJson } from "@/lib/ai/provider";
 import { googleAdsPrompt } from "@/lib/ai/prompts/google-ads-prompt";
 import {
-  adsCampaignSchema,
-  type AdsCampaignInput,
-  HEADLINE_MAX_LENGTH,
-  DESCRIPTION_MAX_LENGTH,
-  PATH_MAX_LENGTH,
-} from "@/lib/validations/ads";
+  aiGoogleAdsCampaignSchema,
+  type AiGoogleAdsCampaign,
+  type AiAd,
+  AI_HEADLINE_MAX,
+  AI_DESCRIPTION_MAX,
+} from "@/lib/validations/ai-google-ads";
+
+/* ---------------------------------- utils --------------------------------- */
 
 function truncate(value: string, max: number): string {
   return value.length <= max ? value : value.slice(0, max).trimEnd();
@@ -24,11 +25,11 @@ function slugify(value: string): string {
 function buildProjectContext(project: Project): string {
   const lines = [
     `Компания: ${project.name}`,
-    project.website ? `Сайт: ${project.website}` : null,
+    project.website ? `Сайт: ${project.website}` : "Сайт: отсутствует",
     project.industry ? `Отрасль: ${project.industry}` : null,
     project.city ? `Город: ${project.city}` : null,
     project.country ? `Страна: ${project.country}` : null,
-    project.phone ? `Телефон: ${project.phone}` : null,
+    project.phone ? `Телефон: ${project.phone}` : "Телефон: отсутствует",
     `Услуги: ${project.services}`,
     project.advantages ? `Преимущества: ${project.advantages}` : null,
     project.budget ? `Бюджет: ${project.budget}` : null,
@@ -38,89 +39,131 @@ function buildProjectContext(project: Project): string {
   return lines.filter(Boolean).join("\n");
 }
 
-/**
- * Deterministic placeholder used until the real AI provider is connected.
- * Builds a valid campaign structure from the project's own data so the
- * whole pipeline (DB → preview → CSV export) works end to end.
- */
-function buildPlaceholderCampaign(project: Project): AdsCampaignInput {
+/* ------------------------- deterministic fallback ------------------------- */
+
+type FallbackTexts = {
+  keywordModifiers: string[];
+  genericServices: string[];
+  ctas: [string, string, string];
+  descriptionAngles: (service: string, city: string, project: Project) => [string, string, string];
+  negatives: string[];
+};
+
+const fallbackTexts: Record<string, FallbackTexts> = {
+  ru: {
+    keywordModifiers: ["цена", "заказать", "недорого", "срочно", "рядом", "отзывы", "мастер", "стоимость"],
+    genericServices: ["консультация", "диагностика", "обслуживание", "ремонт"],
+    ctas: ["Звоните сейчас!", "Запишитесь онлайн", "Получите расчёт"],
+    descriptionAngles: (service, city, project) => [
+      `${service} в ${city || "вашем городе"} — сегодня. ${truncate(project.advantages ?? "Быстро и профессионально.", 40)}`,
+      `Гарантия на все работы. ${service} от опытных мастеров в ${city || "вашем городе"}.`,
+      `Честные цены на ${service.toLowerCase()}. Оставьте заявку — ответим в течение часа.`,
+    ],
+    negatives: ["бесплатно", "своими руками", "вакансии", "б/у"],
+  },
+  de: {
+    keywordModifiers: ["preis", "kosten", "günstig", "in der nähe", "termin", "bewertung", "notdienst", "angebot"],
+    genericServices: ["Beratung", "Diagnose", "Wartung", "Service"],
+    ctas: ["Jetzt anrufen!", "Termin online buchen", "Angebot anfordern"],
+    descriptionAngles: (service, city, project) => [
+      `${service} in ${city || "Ihrer Stadt"} — noch heute. ${truncate(project.advantages ?? "Schnell und professionell.", 35)}`,
+      `Garantie auf alle Arbeiten. ${service} vom Meisterbetrieb in ${city || "Ihrer Stadt"}.`,
+      `Faire Preise für ${service}. Jetzt anfragen — Antwort innerhalb einer Stunde.`,
+    ],
+    negatives: ["kostenlos", "selber machen", "jobs", "gebraucht"],
+  },
+  en: {
+    keywordModifiers: ["price", "cost", "affordable", "near me", "book", "reviews", "same day", "quote"],
+    genericServices: ["consultation", "diagnostics", "maintenance", "service"],
+    ctas: ["Call now!", "Book online", "Get a quote"],
+    descriptionAngles: (service, city, project) => [
+      `${service} in ${city || "your city"} — same day. ${truncate(project.advantages ?? "Fast and professional.", 40)}`,
+      `Warranty on all work. ${service} by experienced specialists in ${city || "your city"}.`,
+      `Fair prices for ${service.toLowerCase()}. Request a quote — we reply within an hour.`,
+    ],
+    negatives: ["free", "diy", "jobs", "used"],
+  },
+};
+
+function buildFallbackCampaign(project: Project): AiGoogleAdsCampaign {
+  const language = project.language in fallbackTexts ? project.language : "ru";
+  const texts = fallbackTexts[language];
   const city = project.city ?? "";
+  const cityLower = city.toLowerCase();
+
   const services = project.services
     .split(/[,;\n]/)
     .map((service) => service.trim())
-    .filter(Boolean)
-    .slice(0, 5);
+    .filter(Boolean);
 
-  const serviceList = services.length > 0 ? services : [project.name];
-
-  const ctas = ["Звоните сейчас!", "Запишитесь онлайн", "Получите расчёт"];
-  const language = project.language as AdsCampaignInput["language"];
+  // Guarantee at least 4 ad groups
+  const groupNames = [...services];
+  for (const generic of texts.genericServices) {
+    if (groupNames.length >= 4) break;
+    const candidate = services.length > 0 ? `${services[0]} — ${generic}` : generic;
+    if (!groupNames.includes(candidate)) groupNames.push(candidate);
+  }
+  if (groupNames.length === 0) groupNames.push(project.name);
 
   return {
-    name: truncate(`${project.name} — Search — ${city}`.trim(), 120),
-    language,
-    finalUrl: project.website ?? "",
-    displayPath: project.website
-      ? truncate(project.website.replace(/^https?:\/\//, ""), 35)
-      : undefined,
-    adGroups: serviceList.map((service) => {
-      const base = service.toLowerCase();
-      const geo = city ? ` ${city.toLowerCase()}` : "";
+    campaignName: truncate(`${project.name} — Search — ${city}`.trim(), 120),
+    finalUrl: project.website ?? "https://example.com",
+    displayPath: language === "ru" ? "remont" : "service",
+    adGroups: groupNames.map((groupName) => {
+      const base = groupName.toLowerCase();
+      const geo = cityLower ? ` ${cityLower}` : "";
 
-      return {
-        name: truncate(service, 80),
-        keywords: [
-          { keyword: `${base}${geo}`, matchType: "phrase" as const },
-          { keyword: `${base}${geo}`, matchType: "exact" as const },
-          {
-            keyword: `${base} цена${geo}`,
-            matchType: "phrase" as const,
-            negatives: "бесплатно, своими руками, вакансии, б/у",
-          },
-        ],
-        ads: ctas.map((cta, index) => ({
-          headline1: truncate(service, HEADLINE_MAX_LENGTH),
-          headline2: truncate(
-            index === 0 ? city || project.name : `${city} · ${project.name}`,
-            HEADLINE_MAX_LENGTH
-          ),
-          headline3: truncate(cta, HEADLINE_MAX_LENGTH),
-          description1: truncate(
-            `${service} в городе ${city || "вашем"}. ${project.advantages ?? "Профессионально и в срок."}`,
-            DESCRIPTION_MAX_LENGTH
-          ),
-          description2: truncate(
-            index === 2
-              ? `Оставьте заявку на сайте — ответим в течение часа.`
-              : `${cta} Работаем для клиентов из ${city || "вашего города"}.`,
-            DESCRIPTION_MAX_LENGTH
-          ),
-          path1: truncate(slugify(service), PATH_MAX_LENGTH) || undefined,
-          path2: city ? truncate(slugify(city), PATH_MAX_LENGTH) || undefined : undefined,
-          phone: project.phone ?? undefined,
-        })),
-      };
+      // Guarantee at least 10 keywords per group
+      const keywords: AiGoogleAdsCampaign["adGroups"][number]["keywords"] = [
+        { keyword: base, matchType: "Broad", negatives: texts.negatives },
+        { keyword: `${base}${geo}`, matchType: "Phrase", negatives: [] },
+        { keyword: `${base}${geo}`, matchType: "Exact", negatives: [] },
+      ];
+      for (const modifier of texts.keywordModifiers) {
+        keywords.push({
+          keyword: `${base} ${modifier}${geo}`.trim(),
+          matchType: "Phrase",
+          negatives: [],
+        });
+        if (keywords.length >= 11) break;
+      }
+
+      const angles = texts.descriptionAngles(groupName, city, project);
+
+      const ads: AiAd[] = texts.ctas.map((cta, index) => ({
+        headline1: truncate(groupName, AI_HEADLINE_MAX),
+        headline2: truncate(
+          index === 0 ? city || project.name : `${city} · ${project.name}`,
+          AI_HEADLINE_MAX
+        ),
+        headline3: truncate(cta, AI_HEADLINE_MAX),
+        description1: truncate(angles[index], AI_DESCRIPTION_MAX),
+        description2: truncate(
+          `${cta} ${project.phone ?? ""}`.trim(),
+          AI_DESCRIPTION_MAX
+        ),
+        path1: truncate(slugify(groupName), 15),
+        path2: city ? truncate(slugify(city), 15) : "",
+        phone: project.phone ?? "",
+      }));
+
+      return { name: truncate(groupName, 80), keywords, ads };
     }),
   };
 }
 
-function tryParseCampaign(raw: string): AdsCampaignInput | null {
-  try {
-    const json: unknown = JSON.parse(raw);
-    const parsed = adsCampaignSchema.safeParse(json);
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
+/* --------------------------------- public --------------------------------- */
 
-export async function generateGoogleAdsStructure(projectId: string) {
-  const project = await prisma.project.findUnique({ where: { id: projectId } });
-
-  if (!project) {
-    return null;
-  }
-
+/**
+ * Generates a Google Ads campaign structure for a project via the AI provider,
+ * validates it with Zod and returns a typed object.
+ *
+ * Pure generation: this function does NOT touch the database.
+ * Persisting is the responsibility of the API route.
+ */
+export async function generateGoogleAds(
+  project: Project
+): Promise<AiGoogleAdsCampaign> {
   const prompt = [
     googleAdsPrompt.trim(),
     "",
@@ -128,50 +171,20 @@ export async function generateGoogleAdsStructure(projectId: string) {
     buildProjectContext(project),
   ].join("\n");
 
-  const aiResponse = await generateAIText(prompt);
+  const raw = await generateAIJson<unknown>(prompt, () =>
+    buildFallbackCampaign(project)
+  );
 
-  // While the AI provider is a placeholder, fall back to a deterministic
-  // structure so the campaign → CSV pipeline is fully functional.
-  const campaign = tryParseCampaign(aiResponse) ?? buildPlaceholderCampaign(project);
+  const parsed = aiGoogleAdsCampaignSchema.safeParse(raw);
 
-  const created = await prisma.adsCampaign.create({
-    data: {
-      projectId: project.id,
-      name: campaign.name,
-      language: campaign.language,
-      finalUrl: campaign.finalUrl || null,
-      displayPath: campaign.displayPath ?? null,
-      adGroups: {
-        create: campaign.adGroups.map((group) => ({
-          name: group.name,
-          keywords: {
-            create: group.keywords.map((keyword) => ({
-              keyword: keyword.keyword,
-              matchType: keyword.matchType,
-              negatives: keyword.negatives ?? null,
-            })),
-          },
-          ads: {
-            create: group.ads.map((ad) => ({
-              headline1: ad.headline1,
-              headline2: ad.headline2,
-              headline3: ad.headline3,
-              description1: ad.description1,
-              description2: ad.description2,
-              path1: ad.path1 ?? null,
-              path2: ad.path2 ?? null,
-              phone: ad.phone ?? null,
-            })),
-          },
-        })),
-      },
-    },
-    include: {
-      adGroups: {
-        include: { keywords: true, ads: true },
-      },
-    },
-  });
+  if (!parsed.success) {
+    throw new Error(
+      `AI response failed validation: ${parsed.error.issues
+        .slice(0, 3)
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .join("; ")}`
+    );
+  }
 
-  return created;
+  return parsed.data;
 }

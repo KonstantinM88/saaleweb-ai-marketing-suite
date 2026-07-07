@@ -24,6 +24,9 @@ saaleai/.swc/
 coverage/
 saaleai/coverage/
 
+# Local patch/input bundles
+saaleai/temp/
+
 # Environment files
 .env*
 saaleai/.env*
