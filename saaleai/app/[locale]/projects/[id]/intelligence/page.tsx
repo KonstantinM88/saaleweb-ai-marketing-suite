@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProjectTabs } from "@/components/projects/project-tabs";
@@ -24,6 +25,17 @@ type IntelligencePageProps = {
   params: Promise<{ locale: string; id: string }>;
 };
 
+const projectInclude = {
+  websiteSnapshot: true,
+  auditFindings: { orderBy: { createdAt: "asc" } },
+  competitors: { include: { snapshot: true }, orderBy: { createdAt: "asc" } },
+  intelligence: true,
+} satisfies Prisma.ProjectInclude;
+
+type IntelligenceProject = Prisma.ProjectGetPayload<{
+  include: typeof projectInclude;
+}>;
+
 function scoreColor(score: number): string {
   if (score >= 90) return "bg-emerald-50 text-emerald-700 border-emerald-200";
   if (score >= 70) return "bg-amber-50 text-amber-700 border-amber-200";
@@ -44,14 +56,9 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
 
   const t = await getTranslations("intelligence");
 
-  const project = await prisma.project.findUnique({
+  const project: IntelligenceProject | null = await prisma.project.findUnique({
     where: { id },
-    include: {
-      websiteSnapshot: true,
-      auditFindings: { orderBy: { createdAt: "asc" } },
-      competitors: { include: { snapshot: true }, orderBy: { createdAt: "asc" } },
-      intelligence: true,
-    },
+    include: projectInclude,
   });
 
   if (!project) {

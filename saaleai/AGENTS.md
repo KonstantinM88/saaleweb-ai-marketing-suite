@@ -532,3 +532,7 @@ npm run build           - OK
   - добавлен `saaleai/vercel.json` с прямыми командами `npm ci`, `npm run build`, `npm run dev`;
   - для Vercel нужно выставить Project Settings -> Build and Deployment -> Root Directory = `saaleai`, чтобы он больше не собирал внешний proxy-root;
   - git root при этом остается `D:\projects\SaaleWeb-Ai-marketing-suite`, поэтому commit/push можно делать как из внешнего root, так и из вложенной папки `saaleai`.
+- По Vercel build-логу коммита `2282561` TypeScript упал на `app/[locale]/projects/[id]/intelligence/page.tsx:227` с `Parameter 'competitor' implicitly has an 'any' type`;
+  - причина: Prisma `findUnique` результат на Intelligence page не был закреплен явным payload-типом, и strict TS на Vercel не дал контекстный тип для `project.competitors.map`;
+  - исправлено через `projectInclude satisfies Prisma.ProjectInclude` и `type IntelligenceProject = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>`;
+  - проверено из `saaleai`: `npm run lint` - OK, `npx tsc --noEmit` - OK, `npm run build` - OK.
