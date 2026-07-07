@@ -4,6 +4,7 @@ import type {
   AuditFinding,
   Competitor,
   CompetitorSnapshot,
+  CrawledPage,
   IntelligenceResult,
   Project,
   WebsiteSnapshot,
@@ -14,6 +15,7 @@ import { ProjectTabs } from "@/components/projects/project-tabs";
 import { IntelligenceActions } from "@/components/intelligence/intelligence-actions";
 import { AddCompetitorForm } from "@/components/intelligence/add-competitor-form";
 import { FindingsTable } from "@/components/intelligence/findings-table";
+import { CrawledPagesTable } from "@/components/intelligence/crawled-pages-table";
 import { readSnapshot, type SnapshotView } from "@/lib/intelligence/website/snapshot-view";
 import {
   readCompetitorSnapshot,
@@ -37,6 +39,7 @@ const projectInclude = {
   auditFindings: { orderBy: { createdAt: "asc" } },
   competitors: { include: { snapshot: true }, orderBy: { createdAt: "asc" } },
   intelligence: true,
+  crawledPages: { orderBy: { url: "asc" } },
 } as const;
 
 type IntelligenceProject = Project & {
@@ -44,6 +47,7 @@ type IntelligenceProject = Project & {
   auditFindings: AuditFinding[];
   competitors: Array<Competitor & { snapshot: CompetitorSnapshot | null }>;
   intelligence: IntelligenceResult[];
+  crawledPages: CrawledPage[];
 };
 
 function scoreColor(score: number): string {
@@ -176,6 +180,26 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
           )}
         </CardContent>
       </Card>
+
+      {/* ---------- Crawled pages ---------- */}
+      {project.websiteSnapshot && (
+        <section className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-600">
+              {t("crawlSection")}
+            </h2>
+            <p className="text-xs text-ink-400">
+              {t("crawlStats", {
+                pages: project.crawledPages.length,
+                issues: project.crawledPages.filter(
+                  (page) => Array.isArray(page.issues) && page.issues.length > 0
+                ).length,
+              })}
+            </p>
+          </div>
+          <CrawledPagesTable pages={project.crawledPages} />
+        </section>
+      )}
 
       {/* ---------- Business ---------- */}
       {business && (

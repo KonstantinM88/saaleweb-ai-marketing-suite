@@ -100,6 +100,9 @@ export type ScanResult = {
   html: string;
   finalUrl: string;
   status: number;
+  renderedWithJs: boolean;
+  /** Raw robots.txt content (for the crawler), null when missing. */
+  robotsText: string | null;
   robotsTxt: boolean;
   sitemapXml: boolean;
   sitemapPages: string[];
@@ -132,4 +135,48 @@ export type FindingInput = {
   title: string;
   description: string;
   recommendation: string;
+};
+
+/* ------------------------------ crawler types ----------------------------- */
+
+export type PageIssue =
+  | "missingTitle"
+  | "missingDescription"
+  | "missingH1"
+  | "thinContent"
+  | "httpError";
+
+export type CrawledPageData = {
+  url: string;
+  status: number;
+  depth: number;
+  title: string | null;
+  description: string | null;
+  h1: string | null;
+  wordCount: number;
+  renderedWithJs: boolean;
+  issues: PageIssue[];
+  internalLinks: string[];
+};
+
+export type CrawlStats = {
+  pagesCrawled: number;
+  pagesFailed: number;
+  jsRenderedPages: number;
+  blockedByRobots: number;
+  durationMs: number;
+  maxPagesReached: boolean;
+  timeBudgetReached: boolean;
+};
+
+export type CrawlResult = {
+  pages: CrawledPageData[];
+  stats: CrawlStats;
+};
+
+export type RenderedPage = {
+  html: string;
+  finalUrl: string;
+  status: number;
+  renderedWithJs: boolean;
 };

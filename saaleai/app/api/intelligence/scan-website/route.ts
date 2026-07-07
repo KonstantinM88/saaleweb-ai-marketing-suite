@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateRequestSchema } from "@/lib/validations/ads";
-import { scanAndStoreWebsite } from "@/lib/intelligence/website/extractor";
+import { crawlAndStoreWebsite } from "@/lib/intelligence/website/extractor";
+
+export const runtime = "nodejs";
+export const maxDuration = 10;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -28,8 +31,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { snapshot } = await scanAndStoreWebsite(project);
-    return NextResponse.json({ snapshot }, { status: 201 });
+    const { snapshot, crawl } = await crawlAndStoreWebsite(project);
+    return NextResponse.json({ snapshot, crawl: crawl.stats }, { status: 201 });
   } catch (error) {
     console.error("scan-website failed:", error);
     const message = error instanceof Error ? error.message : "Website scan failed";

@@ -239,6 +239,18 @@
     "mainService": "Hauptleistung",
     "salesDriver": "Umsatztreiber",
     "mainRisk": "Hauptrisiko",
-    "mainAdvantage": "Hauptvorteil"
+    "mainAdvantage": "Hauptvorteil",
+    "crawlSection": "Website-Crawl",
+    "crawlStats": "Seiten: {pages} · mit Problemen: {issues}",
+    "noCrawledPages": "Noch keine Seiten gecrawlt. Klicken Sie auf Scan Website.",
+    "pageUrl": "URL",
+    "pageTitle": "Title",
+    "pageWords": "Wörter",
+    "pageIssues": "Probleme",
+    "issueMissingTitle": "kein Title",
+    "issueMissingDescription": "keine Description",
+    "issueMissingH1": "kein H1",
+    "issueThinContent": "dünner Inhalt",
+    "issueHttpError": "HTTP-Fehler"
   }
 }

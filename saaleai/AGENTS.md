@@ -68,10 +68,19 @@ OPENAI_MODEL="gpt-4.1-mini"
 OPENAI_ADMIN_KEY=""
 OPENAI_MONTHLY_BUDGET_USD=""
 OPENAI_COST_PROJECT_IDS=""
+OPENAI_COSTS_TIMEOUT_MS="4000"
 AI_CREDITS_INITIAL_BALANCE="100"
 AI_CREDITS_REPORT_COST="5"
 AI_CREDITS_ADS_COST="20"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
+SCANNER_MAX_PAGES="6"
+SCANNER_MAX_DEPTH="2"
+SCANNER_CONCURRENCY="2"
+SCANNER_REQUEST_DELAY_MS="100"
+SCANNER_FETCH_TIMEOUT_MS="5000"
+SCANNER_TIME_BUDGET_MS="8000"
+SCANNER_ENABLE_JS_RENDERING="false"
+SCANNER_JS_TIMEOUT_MS="10000"
 ```
 
 Для `prisma:migrate` нужен реальный PostgreSQL и реальный `DATABASE_URL` в `.env`.
@@ -145,6 +154,7 @@ components/
     keyword-table.tsx
   intelligence/
     add-competitor-form.tsx
+    crawled-pages-table.tsx
     findings-table.tsx
     intelligence-actions.tsx
   layout/
@@ -215,8 +225,10 @@ lib/
       index.ts
     website/
       analyzer.ts
+      crawler.ts
       extractor.ts
       parser.ts
+      renderer.ts
       scanner.ts
       snapshot-view.ts
       types.ts
@@ -246,6 +258,8 @@ prisma/
     20260707020000_report_quality_and_market_language/
       migration.sql
     20260707040000_intelligence_layer/
+      migration.sql
+    20260707060000_site_crawler/
       migration.sql
     migration_lock.toml
   schema.prisma
@@ -291,6 +305,10 @@ vercel.json
 - Next.js 16 использует file convention `proxy.ts`; старый `middleware.ts` был переименован в `proxy.ts`, чтобы убрать deprecation warning.
 - Intelligence Layer работает как pipeline: Scan Website -> Analyze Website -> Add/Analyze Competitors -> Generate Intelligence -> Report/Ads.
 - Scanner сайта делает один fetch главной страницы плюс `robots.txt` и `sitemap.xml`; JS-only SPA без SSR могут дать бедный snapshot, для них позже нужен headless-browser этап.
+- Stage 6 crawler заменяет простой scan на BFS-обход сайта: same-origin, sitemap seeds, robots.txt Disallow, лимиты страниц/глубины/конкурентности/задержки, сохранение страниц в `CrawledPage`.
+- Для Vercel defaults scanner уменьшены: `SCANNER_MAX_PAGES=6`, `SCANNER_MAX_DEPTH=2`, `SCANNER_CONCURRENCY=2`, `SCANNER_REQUEST_DELAY_MS=100`, `SCANNER_FETCH_TIMEOUT_MS=5000`, `SCANNER_TIME_BUDGET_MS=8000`.
+- `SCANNER_ENABLE_JS_RENDERING` держать `false` на Vercel; код дополнительно игнорирует `true`, если `process.env.VERCEL === "1"`. Playwright JS-rendering предназначен только для VPS/Docker.
+- `POST /api/intelligence/scan-website` имеет `runtime = "nodejs"` и `maxDuration = 10`, чтобы соответствовать Vercel Hobby limit и не запускаться как Edge.
 - Rule-based intelligence (`lib/intelligence/*`) работает без OpenAI и не списывает AI-кредиты; кредиты тратятся только на финальную AI-генерацию.
 - `POST /api/ai/generate-report` возвращает `409 INTELLIGENCE_NOT_READY`, если Intelligence Layer не готов; проверка стоит до списания кредитов.
 - Сценарий проекта без сайта сохранен: Generate Intelligence может разблокировать отчёт по данным проекта без website scan.
@@ -552,3 +570,25 @@ npm run build           - OK
   - добавлен root `vercel.json` для текущей сборки из внешнего git root: `installCommand: npm --prefix saaleai ci`, `buildCommand: npm --prefix saaleai run build`, `devCommand: npm --prefix saaleai run dev`, `framework: nextjs`, `outputDirectory: saaleai/.next`;
   - обновлен `saaleai/vercel.json` для будущего сценария, когда Vercel Root Directory будет `saaleai`: добавлены `$schema`, `framework: nextjs` и `outputDirectory: .next`;
   - локальная проверка из внешнего root: `npm --prefix saaleai run build` прошла OK после добавления `C:\Program Files\nodejs` в PATH текущей PowerShell-сессии; `saaleai/.next` существует.
+- По Vercel build-логу коммита `2a63724` install command из root `vercel.json` применился (`npm --prefix saaleai ci`) и `prisma generate` прошел, но Vercel framework detector остановился до build:
+  - ошибка: `No Next.js version detected. Make sure your package.json has "next"... Also check your Root Directory setting matches the directory of your package.json file`;
+  - причина: Vercel Project Root Directory всё ещё внешний git root, где `package.json` содержит только proxy scripts, а зависимость `next` находится в `saaleai/package.json`;
+  - правильная настройка: Vercel Project Settings -> Build and Deployment -> Root Directory = `saaleai`; после этого Vercel будет читать `saaleai/package.json` и `saaleai/vercel.json` напрямую;
+  - не добавлять фиктивную зависимость `next` во внешний root без необходимости: это маскирует неверный Root Directory и усложняет install/build.
+- Деплой прошел после ручной смены Vercel Root Directory на `saaleai`.
+  - Открытый план на позже: стандартизировать структуру репозитория/деплоя так, чтобы Vercel не требовал ручного выбора пути. Варианты: перенести содержимое `saaleai/` в git root как настоящий app root или оформить monorepo-конфигурацию без root proxy-обходов; после решения удалить лишние root-level proxy scripts/configs.
+- Применён Stage 6 Site Crawler patch из `saaleai/temp/APPLY-STAGE-6.md` и `saaleai/temp/saaleai-stage6-crawler-patch.zip`:
+  - добавлена и применена миграция `prisma/migrations/20260707060000_site_crawler/migration.sql`;
+  - Prisma schema расширена моделью `CrawledPage` и связью `Project.crawledPages`;
+  - добавлены `lib/intelligence/website/crawler.ts`, `renderer.ts` и `components/intelligence/crawled-pages-table.tsx`;
+  - `scan-website` теперь делает full-site crawl, сохраняет `CrawledPage`, обновляет `WebsiteSnapshot.contacts.crawl` и возвращает `crawl.stats`;
+  - `analyze-website` теперь работает по сохраненным snapshot/crawled pages без повторного сетевого обхода;
+  - страница Intelligence получила секцию обхода сайта с таблицей URL, HTTP status, title, word count, проблемами и JS badge;
+  - `next.config.ts` получил `serverExternalPackages: ["playwright"]`, Playwright остается optional runtime dependency и не устанавливался;
+  - Vercel-safe настройки внесены поверх пакета: defaults scanner уменьшены до `SCANNER_MAX_PAGES=6`, `SCANNER_MAX_DEPTH=2`, `SCANNER_CONCURRENCY=2`, `SCANNER_REQUEST_DELAY_MS=100`, `SCANNER_FETCH_TIMEOUT_MS=5000`, `SCANNER_TIME_BUDGET_MS=8000`; `SCANNER_ENABLE_JS_RENDERING=false`;
+  - `renderer.ts` игнорирует `SCANNER_ENABLE_JS_RENDERING=true` на Vercel (`process.env.VERCEL === "1"`), чтобы serverless не пытался запускать Chromium;
+  - `app/api/intelligence/scan-website/route.ts` получил `runtime = "nodejs"` и `maxDuration = 10`;
+  - для дашборда добавлен server-side timeout OpenAI Costs API: `OPENAI_COSTS_TIMEOUT_MS=4000`, чтобы внешний OpenAI billing/costs fetch не держал Vercel function до лимита;
+  - временная распакованная папка `saaleai/temp/stage6-crawler-patch-extracted` удалена после применения; первая попытка build падала только из-за этой временной папки, попавшей в TypeScript include;
+  - проверки после изменения: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK, `git diff --check` - только предупреждения LF->CRLF без ошибок whitespace;
+  - runtime smoke: `next start --port 3029`, HTTP 200 для `/ru/dashboard`, `/ru/projects`, `/ru/projects/new`, после проверки порт `3029` освобожден.

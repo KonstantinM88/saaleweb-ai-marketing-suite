@@ -29,6 +29,7 @@ model Project {
   auditFindings   AuditFinding[]
   competitors     Competitor[]
   intelligence    IntelligenceResult[]
+  crawledPages    CrawledPage[]
   aiCreditTransactions AiCreditTransaction[]
 }
 
@@ -206,4 +207,25 @@ model IntelligenceResult {
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, kind])
+}
+
+model CrawledPage {
+  id             String   @id @default(cuid())
+  projectId      String
+  url            String
+  status         Int
+  depth          Int      @default(0)
+  title          String?
+  description    String?
+  h1             String?
+  wordCount      Int      @default(0)
+  renderedWithJs Boolean  @default(false)
+  issues         Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, url])
+  @@index([projectId])
 }

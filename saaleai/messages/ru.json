@@ -239,6 +239,18 @@
     "mainService": "Главная услуга",
     "salesDriver": "Локомотив продаж",
     "mainRisk": "Главный риск",
-    "mainAdvantage": "Главное преимущество"
+    "mainAdvantage": "Главное преимущество",
+    "crawlSection": "Обход сайта (Crawl)",
+    "crawlStats": "Страниц: {pages} · с проблемами: {issues}",
+    "noCrawledPages": "Страницы ещё не обойдены. Нажмите Scan Website.",
+    "pageUrl": "URL",
+    "pageTitle": "Title",
+    "pageWords": "Слов",
+    "pageIssues": "Проблемы",
+    "issueMissingTitle": "нет title",
+    "issueMissingDescription": "нет description",
+    "issueMissingH1": "нет H1",
+    "issueThinContent": "тонкий контент",
+    "issueHttpError": "ошибка HTTP"
   }
 }

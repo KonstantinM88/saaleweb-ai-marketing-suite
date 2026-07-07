@@ -1,9 +1,10 @@
-import type { Project } from "@prisma/client";
+import type { CrawledPage, Project } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import type { FindingInput, WebsiteExtraction } from "./types";
+import { readSnapshot, type SnapshotView } from "./snapshot-view";
+import type { FindingInput } from "./types";
 
 type Check = {
-  failed: (site: WebsiteExtraction) => boolean;
+  failed: (site: SnapshotView) => boolean;
   finding: FindingInput;
 };
 
@@ -103,7 +104,7 @@ const CHECKS: Check[] = [
     },
   },
   {
-    failed: (site) => site.schema.types.length === 0,
+    failed: (site) => site.schemaTypes.length === 0,
     finding: {
       category: "SEO",
       severity: "MEDIUM",
@@ -114,7 +115,7 @@ const CHECKS: Check[] = [
     },
   },
   {
-    failed: (site) => !site.schema.hasLocalBusiness,
+    failed: (site) => !site.hasLocalBusinessSchema,
     finding: {
       category: "LOCAL_SEO",
       severity: "MEDIUM",
@@ -125,7 +126,7 @@ const CHECKS: Check[] = [
     },
   },
   {
-    failed: (site) => site.faq.length === 0 && !site.schema.hasFaqPage,
+    failed: (site) => site.faq.length === 0 && !site.hasFaqSchema,
     finding: {
       category: "CONTENT",
       severity: "MEDIUM",
@@ -280,11 +281,99 @@ const CHECKS: Check[] = [
   },
 ];
 
-/** Runs all checks against the extraction and returns findings. */
-export function analyzeWebsite(site: WebsiteExtraction): FindingInput[] {
+/** Snapshot-level checks (main page + site-level files). */
+export function analyzeSnapshotView(site: SnapshotView): FindingInput[] {
   return CHECKS.filter((check) => check.failed(site)).map(
     (check) => check.finding
   );
+}
+
+/** Crawl-level checks across all crawled pages. */
+export function analyzeCrawledPages(pages: CrawledPage[]): FindingInput[] {
+  const findings: FindingInput[] = [];
+  const okPages = pages.filter((page) => page.status > 0 && page.status < 400);
+
+  const list = (urls: string[]) =>
+    urls.slice(0, 5).join(", ") +
+    (urls.length > 5 ? ` (+${urls.length - 5})` : "");
+
+  const broken = pages.filter((page) => page.status === 0 || page.status >= 400);
+  if (broken.length > 0) {
+    findings.push({
+      category: "WEBSITE",
+      severity: "HIGH",
+      title: `Недоступные страницы: ${broken.length}`,
+      description: `Обход нашёл страницы с ошибками (4xx/5xx или таймаут): ${list(broken.map((page) => page.url))}.`,
+      recommendation:
+        "Исправить или удалить битые внутренние ссылки; настроить 301-редиректы для перемещённых страниц.",
+    });
+  }
+
+  const noTitle = okPages.filter((page) => !page.title);
+  if (noTitle.length > 0) {
+    findings.push({
+      category: "SEO",
+      severity: "MEDIUM",
+      title: `Страницы без title: ${noTitle.length}`,
+      description: `Без тега <title>: ${list(noTitle.map((page) => page.url))}.`,
+      recommendation: "Задать уникальный title каждой странице.",
+    });
+  }
+
+  const noDescription = okPages.filter((page) => !page.description);
+  if (noDescription.length > 0) {
+    findings.push({
+      category: "SEO",
+      severity: "MEDIUM",
+      title: `Страницы без meta description: ${noDescription.length}`,
+      description: `Без description: ${list(noDescription.map((page) => page.url))}.`,
+      recommendation: "Задать уникальный description каждой странице.",
+    });
+  }
+
+  const noH1 = okPages.filter((page) => !page.h1);
+  if (noH1.length > 0) {
+    findings.push({
+      category: "SEO",
+      severity: "LOW",
+      title: `Страницы без H1: ${noH1.length}`,
+      description: `Без H1: ${list(noH1.map((page) => page.url))}.`,
+      recommendation: "Добавить H1 с темой страницы.",
+    });
+  }
+
+  const thin = okPages.filter((page) => page.wordCount < 150);
+  if (thin.length > 0) {
+    findings.push({
+      category: "CONTENT",
+      severity: "LOW",
+      title: `Страницы с тонким контентом: ${thin.length}`,
+      description: `Меньше 150 слов: ${list(thin.map((page) => `${page.url} (${page.wordCount})`))}.`,
+      recommendation:
+        "Расширить контент страниц услуг: описание, цены «от», FAQ, отзывы.",
+    });
+  }
+
+  const byTitle = new Map<string, string[]>();
+  for (const page of okPages) {
+    if (!page.title) continue;
+    const key = page.title.trim().toLowerCase();
+    byTitle.set(key, [...(byTitle.get(key) ?? []), page.url]);
+  }
+  const duplicates = [...byTitle.entries()].filter(([, urls]) => urls.length > 1);
+  if (duplicates.length > 0) {
+    const example = duplicates[0];
+    findings.push({
+      category: "SEO",
+      severity: "MEDIUM",
+      title: `Дубли title: ${duplicates.length} групп`,
+      description: `Одинаковый title у нескольких страниц, например «${example[0].slice(0, 60)}»: ${list(example[1])}.`,
+      recommendation:
+        "Сделать title уникальным для каждой страницы (услуга + город + бренд).",
+    });
+  }
+
+  return findings;
 }
 
 const WEBSITE_CATEGORIES = [
@@ -297,14 +386,25 @@ const WEBSITE_CATEGORIES = [
 ];
 
 /**
- * Regenerates website-derived findings for a project (idempotent):
- * old findings in website categories are replaced with fresh ones.
+ * Regenerates website findings for a project from STORED data
+ * (snapshot + crawled pages). Idempotent, no network calls —
+ * Scan Website is the only step that fetches.
  */
-export async function analyzeAndStoreFindings(
-  project: Project,
-  site: WebsiteExtraction
-) {
-  const findings = analyzeWebsite(site);
+export async function analyzeAndStoreFindings(project: Project) {
+  const [snapshotRow, crawledPages] = await Promise.all([
+    prisma.websiteSnapshot.findUnique({ where: { projectId: project.id } }),
+    prisma.crawledPage.findMany({ where: { projectId: project.id } }),
+  ]);
+
+  if (!snapshotRow) {
+    throw new Error("Run Scan Website first");
+  }
+
+  const site = readSnapshot(snapshotRow);
+  const findings = [
+    ...analyzeSnapshotView(site),
+    ...analyzeCrawledPages(crawledPages),
+  ];
 
   await prisma.$transaction([
     prisma.auditFinding.deleteMany({

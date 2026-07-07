@@ -239,6 +239,18 @@
     "mainService": "Main service",
     "salesDriver": "Sales driver",
     "mainRisk": "Main risk",
-    "mainAdvantage": "Main advantage"
+    "mainAdvantage": "Main advantage",
+    "crawlSection": "Site crawl",
+    "crawlStats": "Pages: {pages} · with issues: {issues}",
+    "noCrawledPages": "No pages crawled yet. Click Scan Website.",
+    "pageUrl": "URL",
+    "pageTitle": "Title",
+    "pageWords": "Words",
+    "pageIssues": "Issues",
+    "issueMissingTitle": "no title",
+    "issueMissingDescription": "no description",
+    "issueMissingH1": "no H1",
+    "issueThinContent": "thin content",
+    "issueHttpError": "HTTP error"
   }
 }

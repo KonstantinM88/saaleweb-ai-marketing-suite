@@ -38,6 +38,14 @@ function readPositiveNumber(name: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+function readPositiveInteger(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+
+  const value = Number.parseInt(raw, 10);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 function readCsv(name: string): string[] {
   return (process.env[name] ?? "")
     .split(",")
@@ -131,6 +139,9 @@ export async function getOpenAICostSummary(): Promise<OpenAICostSummary> {
           Authorization: `Bearer ${adminKey}`,
           "Content-Type": "application/json",
         },
+        signal: AbortSignal.timeout(
+          readPositiveInteger("OPENAI_COSTS_TIMEOUT_MS", 4_000)
+        ),
         cache: "no-store",
       }
     );

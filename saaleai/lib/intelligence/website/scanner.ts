@@ -1,3 +1,4 @@
+import { fetchPageHtml } from "./renderer";
 import type { ScanResult } from "./types";
 
 const FETCH_TIMEOUT_MS = 15_000;
@@ -37,24 +38,19 @@ function extractSitemapUrls(xml: string): string[] {
 export async function scanWebsite(url: string): Promise<ScanResult> {
   const normalized = /^https?:\/\//i.test(url) ? url : `https://${url}`;
 
-  let response: Response;
+  let rendered;
   try {
-    response = await fetch(normalized, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    rendered = await fetchPageHtml(normalized);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "network error";
     throw new Error(`Website is unreachable: ${normalized} (${reason})`);
   }
 
-  if (!response.ok) {
-    throw new Error(`Website returned HTTP ${response.status}: ${normalized}`);
+  if (rendered.status >= 400) {
+    throw new Error(`Website returned HTTP ${rendered.status}: ${normalized}`);
   }
 
-  const html = await response.text();
-  const finalUrl = response.url || normalized;
+  const finalUrl = rendered.finalUrl;
   const origin = new URL(finalUrl).origin;
 
   const [robots, sitemap] = await Promise.all([
@@ -63,9 +59,11 @@ export async function scanWebsite(url: string): Promise<ScanResult> {
   ]);
 
   return {
-    html,
+    html: rendered.html,
     finalUrl,
-    status: response.status,
+    status: rendered.status,
+    renderedWithJs: rendered.renderedWithJs,
+    robotsText: robots,
     robotsTxt: robots !== null && robots.trim().length > 0,
     sitemapXml: sitemap !== null && sitemap.includes("<"),
     sitemapPages: sitemap ? extractSitemapUrls(sitemap) : [],

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateRequestSchema } from "@/lib/validations/ads";
-import { extractWebsite } from "@/lib/intelligence/website/extractor";
 import { analyzeAndStoreFindings } from "@/lib/intelligence/website/analyzer";
 
 export async function POST(request: Request) {
@@ -38,9 +37,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Re-extract for a fresh analysis (also refreshes derived findings)
-    const extraction = await extractWebsite(project.website, project);
-    const findings = await analyzeAndStoreFindings(project, extraction);
+    // Analysis works on STORED data only (snapshot + crawled pages).
+    // Re-run Scan Website when the site changes.
+    const findings = await analyzeAndStoreFindings(project);
     return NextResponse.json({ findings }, { status: 201 });
   } catch (error) {
     console.error("analyze-website failed:", error);
