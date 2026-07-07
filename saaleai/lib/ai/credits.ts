@@ -15,6 +15,7 @@ export type AiCreditSummary = {
   granted: number;
   spent: number;
   costs: AiCreditCosts;
+  enforceLimit: boolean;
 };
 
 export type AiCreditAvailability = AiCreditSummary & {
@@ -46,6 +47,10 @@ export function getAiCreditCosts(): AiCreditCosts {
     report: readNonNegativeInt("AI_CREDITS_REPORT_COST", 5),
     ads: readNonNegativeInt("AI_CREDITS_ADS_COST", 20),
   };
+}
+
+export function isAiCreditLimitEnforced(): boolean {
+  return process.env.AI_CREDITS_ENFORCE_LIMIT === "true";
 }
 
 function getInitialBalance(): number {
@@ -115,6 +120,7 @@ export async function getAiCreditSummary(): Promise<AiCreditSummary> {
     granted: grantedAggregate._sum.amount ?? 0,
     spent: Math.abs(spentAggregate._sum.amount ?? 0),
     costs: getAiCreditCosts(),
+    enforceLimit: isAiCreditLimitEnforced(),
   };
 }
 
@@ -128,7 +134,7 @@ export async function getAiCreditAvailability(
     ...summary,
     operation,
     required,
-    allowed: summary.balance >= required,
+    allowed: !summary.enforceLimit || summary.balance >= required,
   };
 }
 
@@ -139,6 +145,7 @@ export async function chargeAiCredits(
 ): Promise<AiCreditSummary> {
   const costs = getAiCreditCosts();
   const required = costs[operation];
+  const enforceLimit = isAiCreditLimitEnforced();
 
   if (required <= 0) {
     return getAiCreditSummary();
@@ -152,7 +159,7 @@ export async function chargeAiCredits(
     });
     const balance = aggregate._sum.amount ?? 0;
 
-    if (balance < required) {
+    if (enforceLimit && balance < required) {
       throw new InsufficientAiCreditsError(balance, required);
     }
 

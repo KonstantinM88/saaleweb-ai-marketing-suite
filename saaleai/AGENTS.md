@@ -72,6 +72,7 @@ OPENAI_COSTS_TIMEOUT_MS="4000"
 AI_CREDITS_INITIAL_BALANCE="100"
 AI_CREDITS_REPORT_COST="5"
 AI_CREDITS_ADS_COST="20"
+AI_CREDITS_ENFORCE_LIMIT="false"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 SCANNER_MAX_PAGES="6"
 SCANNER_MAX_DEPTH="2"
@@ -310,6 +311,7 @@ vercel.json
 - `SCANNER_ENABLE_JS_RENDERING` держать `false` на Vercel; код дополнительно игнорирует `true`, если `process.env.VERCEL === "1"`. Playwright JS-rendering предназначен только для VPS/Docker.
 - `POST /api/intelligence/scan-website` имеет `runtime = "nodejs"` и `maxDuration = 10`, чтобы соответствовать Vercel Hobby limit и не запускаться как Edge.
 - Rule-based intelligence (`lib/intelligence/*`) работает без OpenAI и не списывает AI-кредиты; кредиты тратятся только на финальную AI-генерацию.
+- Внутренние AI-кредиты по умолчанию работают как usage ledger, а не жесткий блокер: `AI_CREDITS_ENFORCE_LIMIT="false"`. Если нужно реально запрещать генерацию при нулевом балансе, поставить `AI_CREDITS_ENFORCE_LIMIT="true"`.
 - `POST /api/ai/generate-report` возвращает `409 INTELLIGENCE_NOT_READY`, если Intelligence Layer не готов; проверка стоит до списания кредитов.
 - Сценарий проекта без сайта сохранен: Generate Intelligence может разблокировать отчёт по данным проекта без website scan.
 
@@ -592,3 +594,10 @@ npm run build           - OK
   - временная распакованная папка `saaleai/temp/stage6-crawler-patch-extracted` удалена после применения; первая попытка build падала только из-за этой временной папки, попавшей в TypeScript include;
   - проверки после изменения: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK, `git diff --check` - только предупреждения LF->CRLF без ошибок whitespace;
   - runtime smoke: `next start --port 3029`, HTTP 200 для `/ru/dashboard`, `/ru/projects`, `/ru/projects/new`, после проверки порт `3029` освобожден.
+- Исправлена ситуация, когда после исчерпания внутренних AI-кредитов кнопка генерации отчёта становилась disabled и не отправляла `POST /api/ai/generate-report`:
+  - по БД для проекта `cmr9x2vec0000s8v6jph07fhy` было `intelligenceReady=true`, `reportCount=7`, но `creditBalance=0`; поэтому в dev-логах были только `GET /ru/projects/...` без POST;
+  - добавлен env-флаг `AI_CREDITS_ENFORCE_LIMIT` с дефолтом `false`; при `false` AI-кредиты считаются как usage ledger и могут уйти в минус, но не блокируют генерацию;
+  - если `AI_CREDITS_ENFORCE_LIMIT=true`, API и UI сохраняют прежнее поведение: блокируют операцию при недостатке кредитов и показывают `insufficientCredits`;
+  - `components/projects/generate-buttons.tsx` теперь выключает кнопки по кредитам только при включенном enforce-limit;
+  - локальный `.env` дополнен несекретным `AI_CREDITS_ENFORCE_LIMIT="false"`;
+  - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK; runtime check без генерации: при `balance=0`, `reportCost=5`, `enforceLimit=false` получилось `reportAllowed=true`.

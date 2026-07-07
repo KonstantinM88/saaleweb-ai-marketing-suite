@@ -11,6 +11,7 @@ type GenerateButtonsProps = {
   intelligenceReady: boolean;
   credits: {
     balance: number;
+    enforceLimit: boolean;
     costs: {
       report: number;
       ads: number;
@@ -38,6 +39,10 @@ export function GenerateButtons({
   const router = useRouter();
   const [pending, setPending] = useState<"report" | "ads" | null>(null);
   const [status, setStatus] = useState<Status>({ state: "idle" });
+  const reportBlockedByCredits =
+    credits.enforceLimit && credits.balance < credits.costs.report;
+  const adsBlockedByCredits =
+    credits.enforceLimit && credits.balance < credits.costs.ads;
 
   async function generate(kind: "report" | "ads") {
     setPending(kind);
@@ -119,27 +124,27 @@ export function GenerateButtons({
       <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={() => generate("report")}
-          disabled={
-            pending !== null ||
-            !intelligenceReady ||
-            credits.balance < credits.costs.report
-          }
+          disabled={pending !== null || !intelligenceReady || reportBlockedByCredits}
         >
           {pending === "report" ? t("generatingReport") : t("generateReport")}
         </Button>
         <Button
           variant="secondary"
           onClick={() => generate("ads")}
-          disabled={
-            pending !== null ||
-            !intelligenceReady ||
-            credits.balance < credits.costs.ads
-          }
+          disabled={pending !== null || !intelligenceReady || adsBlockedByCredits}
         >
           {pending === "ads" ? t("generatingAds") : t("generateAds")}
         </Button>
         {!intelligenceReady && (
           <p className="text-xs text-ink-400">{t("intelligenceRequired")}</p>
+        )}
+        {intelligenceReady && reportBlockedByCredits && (
+          <p className="text-xs text-red-600">
+            {t("insufficientCredits", {
+              required: credits.costs.report,
+              balance: credits.balance,
+            })}
+          </p>
         )}
       </div>
 
