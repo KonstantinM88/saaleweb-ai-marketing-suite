@@ -513,3 +513,8 @@ npm run build           - OK
   - в root `package.json` добавлен lifecycle script `postinstall: npm --prefix saaleai install`, чтобы Vercel при install ставил зависимости вложенного приложения;
   - проверено локально: `npm run postinstall` из внешнего root - OK, `npm run build` из внешнего root - OK.
   - Более чистая настройка Vercel на будущее: в Project Settings -> Build and Deployment -> Root Directory указать `saaleai`, тогда Vercel будет устанавливать и собирать Next.js приложение напрямую из рабочей папки.
+- По следующему Vercel build-логу коммита `d64f5fd` install зависимостей уже прошел, но Next.js 16 показал warning:
+  - `Next.js inferred your workspace root... selected /vercel/path0/package-lock.json`, дополнительный lockfile: `/vercel/path0/saaleai/package-lock.json`;
+  - причина: root `npm install` на Vercel создает временный root `package-lock.json`, а приложение лежит в `saaleai`;
+  - в `saaleai/next.config.ts` добавлено `turbopack.root: process.cwd()`, чтобы Next/Turbopack всегда считал workspace root папкой `saaleai`;
+  - проверено локально из внешнего root: `npm run build` - OK, warning про workspace root больше не появляется, TypeScript завершается.
