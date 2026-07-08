@@ -665,3 +665,8 @@ npm run build           - OK
   - первая попытка `npx prisma migrate dev` не дошла до Prisma, потому что текущая PowerShell-сессия не видела `node` в PATH; повтор с `$env:Path = 'C:\Program Files\nodejs;' + $env:Path` прошел OK;
   - проверки: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK, `git diff --check` - только предупреждения LF->CRLF без ошибок whitespace;
   - runtime smoke: `next start --port 3032`, HTTP 200 для `/ru/projects/cmrb2tb920002dkv6kftaxhnn/intelligence`, HTTP 200 для `/api/export/google-ads-csv?campaignId=cmrb353mc0011dkv6dtr1iyau` с 36 колонками и filename `de-halle-salon-elen-search-google-ads-editor.csv`, `POST /api/intelligence/analyze-competitors` с missing projectId вернул HTTP 400; после проверки порт `3032` освобождён.
+- Hotfix CSV export после Stage 9:
+  - по dev-логам экспорт кампании `cmrck40vf0011z0v607gc3v13` падал с `TypeError: Cannot convert argument to a ByteString...`, потому что `Content-Disposition` содержал кириллицу из campaign name `VIP-SITE | Поиск | Днепр | Создание сайтов`;
+  - `app/api/export/google-ads-csv/route.ts` теперь использует ASCII-safe `filename` fallback и RFC 5987 `filename*` с percent-encoded UTF-8 именем; тело CSV кодируется через `TextEncoder` с UTF-8 BOM;
+  - проверки: header construction smoke - OK, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `next start --port 3033`, `GET /api/export/google-ads-csv?campaignId=cmrck40vf0011z0v607gc3v13` вернул HTTP 200, 36 колонок, header `filename="vip-site-google-ads-editor.csv"; filename*=UTF-8''...`; после проверки порт `3033` освобождён.
