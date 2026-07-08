@@ -9,6 +9,50 @@ import { deriveCompetitorSummary } from "./analyzer";
  * Scans one competitor website (reusing the website extractor) and
  * upserts its CompetitorSnapshot. Competitors without a website are skipped.
  */
+type CompetitorCrawlSummary = {
+  pagesCrawled: number;
+  pagesFailed: number;
+  pagesWithIssues: number;
+  avgWordCount: number;
+  timeBudgetReached?: boolean;
+  maxPagesReached: boolean;
+};
+
+/**
+ * Upserts the CompetitorSnapshot from a website extraction.
+ * Used by the legacy single-shot scan and by the chunked crawl job.
+ */
+export async function upsertCompetitorSnapshot(
+  competitorId: string,
+  extraction: WebsiteExtraction,
+  crawlSummary?: CompetitorCrawlSummary
+) {
+  const summary = deriveCompetitorSummary(extraction);
+
+  const data = {
+    ...(crawlSummary ? { crawl: crawlSummary } : {}),
+    title: summary.title,
+    description: summary.description,
+    services: summary.services,
+    cta: summary.cta,
+    reviews: summary.reviews,
+    rating: summary.rating,
+    faq: summary.faq,
+    schema: summary.schemaTypes,
+    phones: summary.phones,
+    emails: summary.emails,
+    socialLinks: summary.socialLinks,
+    advantages: summary.advantages,
+    disadvantages: summary.disadvantages,
+  };
+
+  return prisma.competitorSnapshot.upsert({
+    where: { competitorId },
+    create: { competitorId, ...data },
+    update: data,
+  });
+}
+
 export async function scanCompetitor(
   competitor: Competitor,
   project: Project

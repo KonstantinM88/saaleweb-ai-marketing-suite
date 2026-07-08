@@ -271,6 +271,7 @@
     "pageSpeedHint": "Google PageSpeed is analyzing the site — usually 15–40 seconds.",
     "performanceSection": "Performance (Core Web Vitals)",
     "performanceMeta": "Data source: {source} · strategy: {strategy}. HIGH/MEDIUM issues were added to Findings (PERFORMANCE category).",
-    "competitorCrawlStats": "Crawl: {pages} pages · with issues: {issues} · avg words: {words}"
+    "competitorCrawlStats": "Crawl: {pages} pages · with issues: {issues} · avg words: {words}",
+    "competitorsProgress": "Competitors: {done} of {total} done · current: {name} ({pages} pages)…"
   }
 }

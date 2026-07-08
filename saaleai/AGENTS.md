@@ -80,7 +80,8 @@ SCANNER_CONCURRENCY="2"
 SCANNER_REQUEST_DELAY_MS="100"
 SCANNER_FETCH_TIMEOUT_MS="5000"
 SCANNER_TIME_BUDGET_MS="8000"
-SCANNER_COMPETITOR_MAX_PAGES="5"
+SCANNER_COMPETITOR_MAX_PAGES="12"
+SCANNER_COMPETITOR_MAX_DEPTH="2"
 SCANNER_ENABLE_JS_RENDERING="false"
 SCANNER_JS_TIMEOUT_MS="10000"
 PAGESPEED_API_KEY=""
@@ -226,6 +227,7 @@ lib/
     competitors/
       analyzer.ts
       comparator.ts
+      crawl-job.ts
       scanner.ts
       types.ts
     cro/
@@ -274,6 +276,8 @@ prisma/
     20260707060000_site_crawler/
       migration.sql
     20260707180000_resumable_crawl_and_performance/
+      migration.sql
+    20260708090000_competitor_crawl_job/
       migration.sql
     migration_lock.toml
   schema.prisma
@@ -324,7 +328,8 @@ vercel.json
 - `SCANNER_ENABLE_JS_RENDERING` держать `false` на Vercel; код дополнительно игнорирует `true`, если `process.env.VERCEL === "1"`. Playwright JS-rendering предназначен только для VPS/Docker.
 - Stage 8 заменяет scan-route на возобновляемый chunked crawl: состояние очереди хранится в `CrawlJob`, каждый вызов `POST /api/intelligence/scan-website` обрабатывает один chunk в пределах `SCANNER_TIME_BUDGET_MS` и возвращает `202` до завершения, затем `201`.
 - `POST /api/intelligence/scan-website` имеет `runtime = "nodejs"` и `maxDuration = 10`, чтобы соответствовать Vercel Hobby limit и не запускаться как Edge.
-- Конкуренты анализируются мини-обходом: `SCANNER_COMPETITOR_MAX_PAGES=5`, глубина 1, crawl-статистика хранится в `CompetitorSnapshot.crawl`.
+- Stage 9 заменяет mini-обход конкурентов на chunked crawl jobs: `CompetitorCrawlJob` хранит очередь/счетчики по каждому конкуренту, `POST /api/intelligence/analyze-competitors` возвращает `202` с progress до завершения и `201` при `done=true`.
+- Для Vercel `POST /api/intelligence/analyze-competitors` имеет `runtime = "nodejs"` и `maxDuration = 10`; scanner defaults для конкурентов: `SCANNER_COMPETITOR_MAX_PAGES=12`, `SCANNER_COMPETITOR_MAX_DEPTH=2`, общий `SCANNER_TIME_BUDGET_MS=8000`.
 - PageSpeed/Core Web Vitals вынесены в `POST /api/intelligence/pagespeed`, `runtime = "nodejs"`, `maxDuration = 60`; `PAGESPEED_API_KEY` опционален и нужен только для повышения квоты Google PSI.
 - Findings категории `PERFORMANCE` создаются только PageSpeed-модулем; `Analyze Website` их не трогает.
 - Rule-based intelligence (`lib/intelligence/*`) работает без OpenAI и не списывает AI-кредиты; кредиты тратятся только на финальную AI-генерацию.
@@ -648,3 +653,15 @@ npm run build           - OK
   - временная распакованная папка `saaleai/temp/stage8-competitor-crawl-pagespeed-patch-extracted` удалена после применения;
   - проверки: `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK; build manifest включает `/api/intelligence/pagespeed`;
   - runtime smoke: `next start --port 3031`, HTTP 200 для `/ru/projects` и `/ru/projects/cmrb2tb920002dkv6kftaxhnn/intelligence`, `POST /api/intelligence/pagespeed` с пустым body вернул HTTP 400; после проверки порт `3031` освобождён.
+- Применён Stage 9 competitor chunked crawl + Google Ads Editor CSV patch из `saaleai/temp/APPLY-STAGE-9.md` и `saaleai/temp/saaleai-stage9-competitor-chunked-csv-patch.zip`:
+  - добавлена и применена миграция `prisma/migrations/20260708090000_competitor_crawl_job/migration.sql`;
+  - Prisma schema расширена связью `Competitor.crawlJob` и моделью `CompetitorCrawlJob` с queue/enqueued/counters/robots state;
+  - добавлен `lib/intelligence/competitors/crawl-job.ts`: chunked-обход конкурентов идет сквозь всех конкурентов проекта в пределах `SCANNER_TIME_BUDGET_MS`, сохраняет progress и финализирует агрегаты в `CompetitorSnapshot.crawl`;
+  - `app/api/intelligence/analyze-competitors/route.ts` переведен на `runCompetitorCrawlChunk(project, restart)`, возвращает `202` до завершения и `201` при `done=true`; поверх пакета добавлены `runtime = "nodejs"` и `maxDuration = 10` для Vercel;
+  - `components/intelligence/intelligence-actions.tsx` запускает первый chunk с `restart: true`, затем повторяет endpoint до `done`, показывая progress конкурентов;
+  - CSV экспорт Google Ads переписан в entity-row формат Google Ads Editor: 36 колонок, строка Campaign paused, Ad Group, Keywords, Negative Phrase без `cautious:`, один агрегированный RSA на группу, бюджет парсится из бюджета проекта как месячный/30;
+  - `.env.example` и локальный `.env` обновлены несекретными scanner keys: `SCANNER_COMPETITOR_MAX_PAGES="12"`, `SCANNER_COMPETITOR_MAX_DEPTH="2"`; если эти ключи заданы вручную в Vercel, их нужно обновить там тоже;
+  - временная распакованная папка `saaleai/temp/stage9-competitor-chunked-csv-patch-extracted` удалена после применения, исходные `APPLY-STAGE-9.md` и zip оставлены в `temp`;
+  - первая попытка `npx prisma migrate dev` не дошла до Prisma, потому что текущая PowerShell-сессия не видела `node` в PATH; повтор с `$env:Path = 'C:\Program Files\nodejs;' + $env:Path` прошел OK;
+  - проверки: JSON messages parse - OK, `npx prisma migrate dev` - OK, `npx prisma generate` - OK, `npx prisma migrate status` - `Database schema is up to date!`, `npm run lint` - OK, `npm run build` - OK, `git diff --check` - только предупреждения LF->CRLF без ошибок whitespace;
+  - runtime smoke: `next start --port 3032`, HTTP 200 для `/ru/projects/cmrb2tb920002dkv6kftaxhnn/intelligence`, HTTP 200 для `/api/export/google-ads-csv?campaignId=cmrb353mc0011dkv6dtr1iyau` с 36 колонками и filename `de-halle-salon-elen-search-google-ads-editor.csv`, `POST /api/intelligence/analyze-competitors` с missing projectId вернул HTTP 400; после проверки порт `3032` освобождён.

@@ -33,6 +33,39 @@ type ScanProgress = {
   queued: number;
 };
 
+type CompetitorProgress = {
+  done: boolean;
+  competitorsDone: number;
+  competitorsTotal: number;
+  currentName: string | null;
+  currentPages: number;
+  currentQueued: number;
+};
+
+function readCompetitorProgress(data: unknown): CompetitorProgress | null {
+  if (!data || typeof data !== "object" || !("progress" in data)) return null;
+  const progress = (data as { progress: unknown }).progress;
+  if (!progress || typeof progress !== "object") return null;
+  const record = progress as Record<string, unknown>;
+  const current =
+    record.current && typeof record.current === "object"
+      ? (record.current as Record<string, unknown>)
+      : null;
+  return {
+    done: record.done === true,
+    competitorsDone:
+      typeof record.competitorsDone === "number" ? record.competitorsDone : 0,
+    competitorsTotal:
+      typeof record.competitorsTotal === "number" ? record.competitorsTotal : 0,
+    currentName:
+      current && typeof current.name === "string" ? current.name : null,
+    currentPages:
+      current && typeof current.pagesDone === "number" ? current.pagesDone : 0,
+    currentQueued:
+      current && typeof current.queued === "number" ? current.queued : 0,
+  };
+}
+
 function readScanProgress(data: unknown): ScanProgress | null {
   if (!data || typeof data !== "object" || !("progress" in data)) return null;
   const progress = (data as { progress: unknown }).progress;
@@ -58,12 +91,15 @@ export function IntelligenceActions({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<StepKey | null>(null);
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
+  const [competitorProgress, setCompetitorProgress] =
+    useState<CompetitorProgress | null>(null);
 
   async function run(step: StepKey) {
     setPending(step);
     setError(null);
     setDone(null);
     setScanProgress(null);
+    setCompetitorProgress(null);
 
     try {
       // Scan Website is a resumable chunked crawl: the endpoint returns
@@ -108,6 +144,50 @@ export function IntelligenceActions({
         }
 
         // MAX_SCAN_CHUNKS reached — extremely large site
+        setError(t("scanTooLarge"));
+        return;
+      }
+
+      // Analyze Competitors is chunked too: restart=true on the first
+      // call re-crawls everything, then we keep calling until done.
+      if (step === "competitors") {
+        for (let chunk = 0; chunk < MAX_SCAN_CHUNKS; chunk += 1) {
+          const response = await fetch(ENDPOINTS.competitors, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ projectId, restart: chunk === 0 }),
+          });
+
+          if (!response.ok && response.status !== 202) {
+            let message: string | null = null;
+            try {
+              const data: unknown = await response.json();
+              if (
+                data &&
+                typeof data === "object" &&
+                "message" in data &&
+                typeof data.message === "string"
+              ) {
+                message = data.message;
+              }
+            } catch {
+              // non-JSON error body
+            }
+            setError(message ?? t("stepFailed"));
+            return;
+          }
+
+          const data: unknown = await response.json().catch(() => null);
+          const progress = readCompetitorProgress(data);
+          setCompetitorProgress(progress);
+
+          if (!progress || progress.done) {
+            setDone("competitors");
+            router.refresh();
+            return;
+          }
+        }
+
         setError(t("scanTooLarge"));
         return;
       }
@@ -225,6 +305,16 @@ export function IntelligenceActions({
           {t("scanProgress", {
             pages: scanProgress.pagesDone,
             queued: scanProgress.queued,
+          })}
+        </p>
+      )}
+      {pending === "competitors" && competitorProgress && (
+        <p className="text-xs text-brand-700" role="status" aria-live="polite">
+          {t("competitorsProgress", {
+            done: competitorProgress.competitorsDone,
+            total: competitorProgress.competitorsTotal,
+            name: competitorProgress.currentName ?? "…",
+            pages: competitorProgress.currentPages,
           })}
         </p>
       )}

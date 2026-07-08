@@ -16,6 +16,7 @@ export async function GET(request: Request) {
   const campaign = await prisma.adsCampaign.findUnique({
     where: { id: campaignId },
     include: {
+      project: { select: { budget: true } },
       adGroups: {
         include: { keywords: true, ads: true },
         orderBy: { createdAt: "asc" },
@@ -27,7 +28,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
   }
 
-  const csv = generateGoogleAdsEditorCsv(campaign);
+  const csv = generateGoogleAdsEditorCsv(campaign, {
+    budget: campaign.project?.budget,
+  });
+
+  const filename =
+    campaign.name
+      .toLowerCase()
+      .replace(/[^a-z0-9а-яё]+/gi, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "campaign";
 
   // UTF-8 BOM so Google Ads Editor and Excel read Cyrillic/umlauts correctly
   const body = "\uFEFF" + csv;
@@ -36,7 +46,7 @@ export async function GET(request: Request) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="campaign.csv"',
+      "Content-Disposition": `attachment; filename="${filename}-google-ads-editor.csv"`,
       "Cache-Control": "no-store",
     },
   });

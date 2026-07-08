@@ -171,6 +171,7 @@ model Competitor {
 
   project  Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
   snapshot CompetitorSnapshot?
+  crawlJob CompetitorCrawlJob?
 
   @@index([projectId])
 }
@@ -249,4 +250,25 @@ model CrawlJob {
   updatedAt       DateTime @updatedAt
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model CompetitorCrawlJob {
+  id              String   @id @default(cuid())
+  competitorId    String   @unique
+  status          String   @default("running")
+  startUrl        String
+  origin          String
+  robotsText      String?
+  queue           Json
+  enqueued        Json
+  pagesDone       Int      @default(0)
+  pagesFailed     Int      @default(0)
+  pagesWithIssues Int      @default(0)
+  totalWords      Int      @default(0)
+  blockedByRobots Int      @default(0)
+  maxPagesReached Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  competitor Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
 }

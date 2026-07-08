@@ -271,6 +271,7 @@
     "pageSpeedHint": "Google PageSpeed анализирует сайт — обычно 15–40 секунд.",
     "performanceSection": "Performance (Core Web Vitals)",
     "performanceMeta": "Источник данных: {source} · стратегия: {strategy}. HIGH/MEDIUM-проблемы добавлены в Findings (категория PERFORMANCE).",
-    "competitorCrawlStats": "Обход: {pages} страниц · с проблемами: {issues} · среднее слов: {words}"
+    "competitorCrawlStats": "Обход: {pages} страниц · с проблемами: {issues} · среднее слов: {words}",
+    "competitorsProgress": "Конкуренты: {done} из {total} готово · сейчас: {name} ({pages} страниц)…"
   }
 }
