@@ -12,6 +12,7 @@ import { ReportList } from "@/components/reports/report-list";
 import { AdsCampaignPreview } from "@/components/ads/ads-campaign-preview";
 import { calculateCampaignQualityScore } from "@/lib/ads/campaign-quality";
 import { getExportWarningCodes } from "@/lib/ads/export-warnings";
+import { getProjectCountryLabel } from "@/lib/projects/countries";
 
 // Data comes from the database on every request
 export const dynamic = "force-dynamic";
@@ -56,7 +57,10 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     { label: t("website"), value: project.website },
     { label: t("city"), value: project.city },
     { label: t("industry"), value: project.industry },
-    { label: t("country"), value: project.country },
+    {
+      label: t("country"),
+      value: project.country ? getProjectCountryLabel(project.country, locale) : null,
+    },
     { label: t("phone"), value: project.phone },
     { label: t("email"), value: project.email },
     { label: t("language"), value: project.language.toUpperCase() },

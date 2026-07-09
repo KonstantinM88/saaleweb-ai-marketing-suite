@@ -1,4 +1,5 @@
 import type { Project } from "@prisma/client";
+import { getProjectCountryLabel } from "@/lib/projects/countries";
 
 /**
  * Turns a Project into a structured factual context block for AI prompts.
@@ -7,13 +8,17 @@ import type { Project } from "@prisma/client";
  * `marketLanguage` — the language of ADS and KEYWORDS (for the customers).
  */
 export function buildProjectContext(project: Project): string {
+  const country = project.country
+    ? getProjectCountryLabel(project.country, project.language)
+    : "not provided";
+
   return `
 PROJECT DATA:
 Name: ${project.name}
 Website: ${project.website ?? "not provided"}
 Industry: ${project.industry ?? "not provided"}
 City: ${project.city ?? "not provided"}
-Country: ${project.country ?? "not provided"}
+Country: ${country}
 Phone: ${project.phone ?? "not provided"}
 Email: ${project.email ?? "not provided"}
 Services: ${project.services}

@@ -10,6 +10,11 @@ import {
   type ProjectFormValues,
 } from "@/lib/actions/projects";
 import { projectLanguages } from "@/lib/validations/project";
+import {
+  getProjectCountryLabel,
+  normalizeProjectCountry,
+  projectCountries,
+} from "@/lib/projects/countries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +28,7 @@ const emptyProjectFormValues: ProjectFormValues = {
   website: "",
   industry: "",
   city: "",
-  country: "",
+  country: "DE",
   phone: "",
   email: "",
   services: "",
@@ -59,6 +64,9 @@ function mergeDraftValues(
   return {
     ...defaultValues,
     ...draftValues,
+    country: normalizeProjectCountry(
+      draftValues.country ?? defaultValues.country
+    ),
     language: normalizeLanguage(
       String(draftValues.language ?? defaultValues.language)
     ),
@@ -99,7 +107,7 @@ function readValuesFromForm(form: HTMLFormElement): ProjectFormValues {
     website: String(formData.get("website") ?? ""),
     industry: String(formData.get("industry") ?? ""),
     city: String(formData.get("city") ?? ""),
-    country: String(formData.get("country") ?? ""),
+    country: normalizeProjectCountry(formData.get("country")),
     phone: String(formData.get("phone") ?? ""),
     email: String(formData.get("email") ?? ""),
     services: String(formData.get("services") ?? ""),
@@ -305,12 +313,18 @@ export function ProjectForm({ project }: ProjectFormProps) {
             </div>
             <div>
               <Label htmlFor="country">{t("country")}</Label>
-              <Input
+              <Select
                 id="country"
                 name="country"
-                placeholder={t("countryPlaceholder")}
+                defaultValue={defaultValues.country}
                 autoComplete="country-name"
-              />
+              >
+                {projectCountries.map((country) => (
+                  <option key={country} value={country}>
+                    {getProjectCountryLabel(country, locale)}
+                  </option>
+                ))}
+              </Select>
             </div>
             <div>
               <Label htmlFor="phone">{t("phone")}</Label>

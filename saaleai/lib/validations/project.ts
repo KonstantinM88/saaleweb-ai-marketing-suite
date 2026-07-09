@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { projectCountries } from "@/lib/projects/countries";
 
 export const projectLanguages = ["ru", "de", "en"] as const;
 
@@ -10,7 +11,7 @@ export const projectSchema = z.object({
     .transform((value) => (value === "" ? undefined : value)),
   industry: z.string().trim().optional(),
   city: z.string().trim().min(1, "City is required"),
-  country: z.string().trim().optional(),
+  country: z.enum(projectCountries),
   phone: z.string().trim().optional(),
   email: z
     .union([z.email(), z.literal("")])

@@ -682,3 +682,10 @@ npm run build           - OK
   - `app/[locale]/projects/[id]/intelligence/page.tsx` теперь вычисляет completion из БД: competitors complete при наличии snapshot или done `CompetitorCrawlJob`, generate complete по обязательным `INTELLIGENCE_KINDS`, PageSpeed complete по `performance` IntelligenceResult;
   - `components/intelligence/intelligence-actions.tsx` получил props `hasCompetitorAnalysis`, `hasGeneratedIntelligence`, `hasPerformance` и использует их в `completed`;
   - проверки: `npm run lint` - OK, `npm run build` - OK; DB-check для проекта `StudentWay` вернул все пять workflow-флагов `true`; runtime smoke страницы `/ru/projects/cmrdwsd7e000004i9z1lm54lh/intelligence` вернул HTTP 200, порт `3035` освобожден.
+- Добавлен выбор страны проекта:
+  - создан `lib/projects/countries.ts` со стабильными кодами `DE`, `UA`, `PL`, `CZ`, дефолт `DE`, локализованные названия и aliases для старых значений (`Германия`, `Украина`, `Poland`, `Tschechien` и т.д.);
+  - `components/projects/project-form.tsx` заменил свободный input `country` на select: Германия по умолчанию, далее Украина, Польша, Чехия; draft/sessionStorage и edit-режим нормализуют старые значения;
+  - `lib/validations/project.ts` теперь валидирует country как enum доступных стран, `lib/actions/projects.ts` сохраняет код страны, а overview и AI prompt выводят человекочитаемое название через `getProjectCountryLabel`;
+  - миграция БД не нужна: поле `Project.country` уже строковое, новые проекты сохраняют код, старые значения читаются через aliases;
+  - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `next start --port 3036`, `/ru/projects/new` показал Германия/Украина/Польша/Чехия, `/ru/projects/cmrak8vb4000004i5n9foqoij` показал Украину, edit-форма содержит варианты стран; порт `3036` освобожден.

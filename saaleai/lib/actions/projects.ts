@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { projectSchema } from "@/lib/validations/project";
+import { normalizeProjectCountry } from "@/lib/projects/countries";
 
 export type ProjectFormValues = {
   name: string;
@@ -35,7 +36,7 @@ export async function createProject(
     website: String(formData.get("website") ?? ""),
     industry: String(formData.get("industry") ?? ""),
     city: String(formData.get("city") ?? ""),
-    country: String(formData.get("country") ?? ""),
+    country: normalizeProjectCountry(formData.get("country")),
     phone: String(formData.get("phone") ?? ""),
     email: String(formData.get("email") ?? ""),
     services: String(formData.get("services") ?? ""),
@@ -64,7 +65,7 @@ export async function createProject(
       website: parsed.data.website ?? null,
       industry: parsed.data.industry || null,
       city: parsed.data.city,
-      country: parsed.data.country || null,
+      country: parsed.data.country,
       phone: parsed.data.phone || null,
       email: parsed.data.email ?? null,
       services: parsed.data.services,
@@ -89,7 +90,7 @@ export async function updateProject(
     website: String(formData.get("website") ?? ""),
     industry: String(formData.get("industry") ?? ""),
     city: String(formData.get("city") ?? ""),
-    country: String(formData.get("country") ?? ""),
+    country: normalizeProjectCountry(formData.get("country")),
     phone: String(formData.get("phone") ?? ""),
     email: String(formData.get("email") ?? ""),
     services: String(formData.get("services") ?? ""),
@@ -128,7 +129,7 @@ export async function updateProject(
       website: parsed.data.website ?? null,
       industry: parsed.data.industry || null,
       city: parsed.data.city,
-      country: parsed.data.country || null,
+      country: parsed.data.country,
       phone: parsed.data.phone || null,
       email: parsed.data.email ?? null,
       services: parsed.data.services,
