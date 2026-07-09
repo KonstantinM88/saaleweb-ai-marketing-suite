@@ -677,3 +677,8 @@ npm run build           - OK
   - `components/intelligence/intelligence-actions.tsx` показывает локализованное сообщение `pageSpeedUnavailable`, переводы добавлены в `messages/ru.json`, `messages/en.json`, `messages/de.json`;
   - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `next start --port 3034`, `POST /api/intelligence/pagespeed` для проекта `cmrak8vb4000004i5n9foqoij` на повторной проверке вернул HTTP 201 и PageSpeed score `98`; порт `3034` освобожден.
+- Hotfix workflow completion badges:
+  - по логам проекта `cmrdwsd7e000004i9z1lm54lh` все POST-шаги Intelligence возвращали `201`, но кнопки `Analyze Competitors`, `Generate Intelligence`, `PageSpeed` оставались без галочки, потому что в `components/intelligence/intelligence-actions.tsx` для этих трех шагов было жестко задано `completed: false`;
+  - `app/[locale]/projects/[id]/intelligence/page.tsx` теперь вычисляет completion из БД: competitors complete при наличии snapshot или done `CompetitorCrawlJob`, generate complete по обязательным `INTELLIGENCE_KINDS`, PageSpeed complete по `performance` IntelligenceResult;
+  - `components/intelligence/intelligence-actions.tsx` получил props `hasCompetitorAnalysis`, `hasGeneratedIntelligence`, `hasPerformance` и использует их в `completed`;
+  - проверки: `npm run lint` - OK, `npm run build` - OK; DB-check для проекта `StudentWay` вернул все пять workflow-флагов `true`; runtime smoke страницы `/ru/projects/cmrdwsd7e000004i9z1lm54lh/intelligence` вернул HTTP 200, порт `3035` освобожден.

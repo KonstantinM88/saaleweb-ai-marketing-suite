@@ -12,6 +12,9 @@ type IntelligenceActionsProps = {
   hasSnapshot: boolean;
   hasFindings: boolean;
   hasCompetitors: boolean;
+  hasCompetitorAnalysis: boolean;
+  hasGeneratedIntelligence: boolean;
+  hasPerformance: boolean;
 };
 
 type StepKey = "scan" | "analyze" | "competitors" | "generate" | "pagespeed";
@@ -84,6 +87,9 @@ export function IntelligenceActions({
   hasSnapshot,
   hasFindings,
   hasCompetitors,
+  hasCompetitorAnalysis,
+  hasGeneratedIntelligence,
+  hasPerformance,
 }: IntelligenceActionsProps) {
   const t = useTranslations("intelligence");
   const router = useRouter();
@@ -263,7 +269,7 @@ export function IntelligenceActions({
       label: t("analyzeCompetitors"),
       pendingLabel: t("analyzingCompetitors"),
       enabled: hasCompetitors,
-      completed: false,
+      completed: hasCompetitorAnalysis,
       hint: hasCompetitors ? undefined : t("addCompetitorsHint"),
     },
     {
@@ -271,7 +277,7 @@ export function IntelligenceActions({
       label: t("generateIntelligence"),
       pendingLabel: t("generating"),
       enabled: !hasWebsite || hasFindings,
-      completed: false,
+      completed: hasGeneratedIntelligence,
       hint: !hasWebsite || hasFindings ? undefined : t("analyzeFirstHint"),
     },
     {
@@ -279,7 +285,7 @@ export function IntelligenceActions({
       label: t("pageSpeed"),
       pendingLabel: t("pageSpeedRunning"),
       enabled: hasWebsite,
-      completed: false,
+      completed: hasPerformance,
       hint: hasWebsite ? undefined : t("noWebsiteHint"),
     },
   ];

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type {
   AuditFinding,
   Competitor,
+  CompetitorCrawlJob,
   CompetitorSnapshot,
   CrawledPage,
   IntelligenceResult,
@@ -21,7 +22,10 @@ import {
   readCompetitorSnapshot,
   compareWithCompetitor,
 } from "@/lib/intelligence/competitors/comparator";
-import { calculateStrategyScore } from "@/lib/intelligence/generate";
+import {
+  INTELLIGENCE_KINDS,
+  calculateStrategyScore,
+} from "@/lib/intelligence/generate";
 import { buildBusinessIntelligence } from "@/lib/intelligence/business";
 import { buildSeoIntelligence } from "@/lib/intelligence/seo";
 import { buildCroIntelligence } from "@/lib/intelligence/cro";
@@ -37,7 +41,10 @@ type IntelligencePageProps = {
 const projectInclude = {
   websiteSnapshot: true,
   auditFindings: { orderBy: { createdAt: "asc" } },
-  competitors: { include: { snapshot: true }, orderBy: { createdAt: "asc" } },
+  competitors: {
+    include: { snapshot: true, crawlJob: true },
+    orderBy: { createdAt: "asc" },
+  },
   intelligence: true,
   crawledPages: { orderBy: { url: "asc" } },
 } as const;
@@ -45,7 +52,12 @@ const projectInclude = {
 type IntelligenceProject = Project & {
   websiteSnapshot: WebsiteSnapshot | null;
   auditFindings: AuditFinding[];
-  competitors: Array<Competitor & { snapshot: CompetitorSnapshot | null }>;
+  competitors: Array<
+    Competitor & {
+      snapshot: CompetitorSnapshot | null;
+      crawlJob: CompetitorCrawlJob | null;
+    }
+  >;
   intelligence: IntelligenceResult[];
   crawledPages: CrawledPage[];
 };
@@ -84,7 +96,16 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
     : null;
 
   const hasFindings = project.auditFindings.length > 0;
-  const intelligenceGenerated = project.intelligence.length >= 4;
+  const intelligenceKinds = new Set(
+    project.intelligence.map((result) => result.kind)
+  );
+  const intelligenceGenerated = INTELLIGENCE_KINDS.every((kind) =>
+    intelligenceKinds.has(kind)
+  );
+  const competitorAnalysisComplete = project.competitors.some(
+    (competitor) =>
+      Boolean(competitor.snapshot) || competitor.crawlJob?.status === "done"
+  );
   const strategyScore = hasFindings
     ? calculateStrategyScore(project.auditFindings)
     : null;
@@ -160,6 +181,9 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
           hasSnapshot={Boolean(project.websiteSnapshot)}
           hasFindings={hasFindings}
           hasCompetitors={project.competitors.length > 0}
+          hasCompetitorAnalysis={competitorAnalysisComplete}
+          hasGeneratedIntelligence={intelligenceGenerated}
+          hasPerformance={Boolean(performance)}
         />
       </section>
 
