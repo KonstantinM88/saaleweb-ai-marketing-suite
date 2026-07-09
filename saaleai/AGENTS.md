@@ -670,3 +670,10 @@ npm run build           - OK
   - `app/api/export/google-ads-csv/route.ts` теперь использует ASCII-safe `filename` fallback и RFC 5987 `filename*` с percent-encoded UTF-8 именем; тело CSV кодируется через `TextEncoder` с UTF-8 BOM;
   - проверки: header construction smoke - OK, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `next start --port 3033`, `GET /api/export/google-ads-csv?campaignId=cmrck40vf0011z0v607gc3v13` вернул HTTP 200, 36 колонок, header `filename="vip-site-google-ads-editor.csv"; filename*=UTF-8''...`; после проверки порт `3033` освобождён.
+- Hotfix PageSpeed error handling:
+  - по dev-логу `PageSpeed API returned HTTP 400 ... FAILED_DOCUMENT_REQUEST` означает, что Google Lighthouse не смог надежно загрузить URL проекта (`VIP-SITE`, `https://vip-site.org.ua`) со стороны Google; локально сайт и `robots.txt` отвечали HTTP 200, поэтому причина может быть временной или связанной с Cloudflare/WAF/бот-защитой/редиректами/геодоступностью для Lighthouse;
+  - `lib/intelligence/performance/pagespeed.ts` добавил `PageSpeedUnavailableError` и классификацию `FAILED_DOCUMENT_REQUEST`;
+  - `app/api/intelligence/pagespeed/route.ts` теперь возвращает HTTP 422 с `code: "PAGESPEED_UNAVAILABLE"` вместо HTTP 500 для этой ожидаемой внешней ошибки;
+  - `components/intelligence/intelligence-actions.tsx` показывает локализованное сообщение `pageSpeedUnavailable`, переводы добавлены в `messages/ru.json`, `messages/en.json`, `messages/de.json`;
+  - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `next start --port 3034`, `POST /api/intelligence/pagespeed` для проекта `cmrak8vb4000004i5n9foqoij` на повторной проверке вернул HTTP 201 и PageSpeed score `98`; порт `3034` освобожден.

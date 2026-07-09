@@ -24,6 +24,18 @@ const PSI_ENDPOINT =
   "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 const PSI_TIMEOUT_MS = 55_000;
 
+export class PageSpeedUnavailableError extends Error {
+  status: number;
+  details?: string;
+
+  constructor(message: string, status: number, details?: string) {
+    super(message);
+    this.name = "PageSpeedUnavailableError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
 export type CoreWebVitals = {
   performanceScore: number | null;
   lcpMs: number | null;
@@ -44,6 +56,25 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function numberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function parsePageSpeedErrorMessage(body: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    const root = asRecord(parsed);
+    const error = asRecord(root.error);
+    const message = error.message;
+    return typeof message === "string" ? message : null;
+  } catch {
+    return null;
+  }
+}
+
+function isDocumentRequestFailure(message: string): boolean {
+  return (
+    message.includes("FAILED_DOCUMENT_REQUEST") ||
+    message.includes("Lighthouse was unable to reliably load the page")
+  );
 }
 
 /** Pure parser over the raw PSI JSON response. */
@@ -224,6 +255,17 @@ export async function fetchPageSpeed(
 
   if (!response.ok) {
     const body = await response.text().catch(() => "");
+    const apiMessage = parsePageSpeedErrorMessage(body);
+    const details = apiMessage ?? body.slice(0, 300);
+
+    if (response.status === 400 && apiMessage && isDocumentRequestFailure(apiMessage)) {
+      throw new PageSpeedUnavailableError(
+        "Google PageSpeed could not reliably load this URL. Check that the website is public, reachable from Google, not blocked by robots/firewall, and returns a normal 200 page.",
+        response.status,
+        details
+      );
+    }
+
     throw new Error(
       `PageSpeed API returned HTTP ${response.status}${body ? `: ${body.slice(0, 200)}` : ""}`
     );

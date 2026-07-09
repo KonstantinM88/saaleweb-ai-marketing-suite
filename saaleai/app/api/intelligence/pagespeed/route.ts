@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateRequestSchema } from "@/lib/validations/ads";
-import { runPageSpeedAudit } from "@/lib/intelligence/performance/pagespeed";
+import {
+  PageSpeedUnavailableError,
+  runPageSpeedAudit,
+} from "@/lib/intelligence/performance/pagespeed";
 
 export const runtime = "nodejs";
 // PSI often takes 15–40 seconds — give this route the maximum budget
@@ -37,6 +40,18 @@ export async function POST(request: Request) {
     const { vitals, findings } = await runPageSpeedAudit(project);
     return NextResponse.json({ vitals, findings }, { status: 201 });
   } catch (error) {
+    if (error instanceof PageSpeedUnavailableError) {
+      console.warn("pagespeed unavailable:", error.details ?? error.message);
+      return NextResponse.json(
+        {
+          error: true,
+          code: "PAGESPEED_UNAVAILABLE",
+          message: error.message,
+        },
+        { status: 422 }
+      );
+    }
+
     console.error("pagespeed failed:", error);
     const message =
       error instanceof Error ? error.message : "PageSpeed audit failed";

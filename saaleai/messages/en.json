@@ -269,6 +269,7 @@
     "pageSpeed": "PageSpeed",
     "pageSpeedRunning": "PageSpeed...",
     "pageSpeedHint": "Google PageSpeed is analyzing the site — usually 15–40 seconds.",
+    "pageSpeedUnavailable": "Google PageSpeed could not load the site. Check that the URL is public, not blocked by robots.txt/firewall, and does not fail or loop through redirects.",
     "performanceSection": "Performance (Core Web Vitals)",
     "performanceMeta": "Data source: {source} · strategy: {strategy}. HIGH/MEDIUM issues were added to Findings (PERFORMANCE category).",
     "competitorCrawlStats": "Crawl: {pages} pages · with issues: {issues} · avg words: {words}",

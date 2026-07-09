@@ -205,6 +205,14 @@ export function IntelligenceActions({
           if (
             data &&
             typeof data === "object" &&
+            "code" in data &&
+            data.code === "PAGESPEED_UNAVAILABLE" &&
+            step === "pagespeed"
+          ) {
+            message = t("pageSpeedUnavailable");
+          } else if (
+            data &&
+            typeof data === "object" &&
             "message" in data &&
             typeof data.message === "string"
           ) {
