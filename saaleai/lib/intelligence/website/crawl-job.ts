@@ -4,6 +4,7 @@ import { scanWebsite } from "./scanner";
 import { extractFromScan } from "./extractor";
 import {
   extractPageData,
+  isCrawlableHtmlUrl,
   normalizeUrl,
   parseRobotsDisallow,
   isDisallowed,
@@ -148,6 +149,7 @@ async function startJob(project: Project): Promise<CrawlJob> {
     const normalized = normalizeUrl(url);
     if (enqueued.includes(normalized)) return;
     if (!normalized.startsWith(origin)) return;
+    if (!isCrawlableHtmlUrl(normalized)) return;
     if (depth > maxDepth) return;
     try {
       if (isDisallowed(new URL(normalized).pathname, disallowRules)) {
@@ -218,6 +220,7 @@ async function finishJob(job: CrawlJob): Promise<void> {
     where: { projectId: job.projectId, status: { gte: 200, lt: 400 } },
     select: { url: true, renderedWithJs: true },
   });
+  const htmlPages = okPages.filter((page) => isCrawlableHtmlUrl(page.url));
 
   const contacts =
     snapshot &&
@@ -244,14 +247,17 @@ async function finishJob(job: CrawlJob): Promise<void> {
             where: { projectId: job.projectId },
             data: {
               internalLinks: [
-                ...new Set([...previousInternal, ...okPages.map((page) => page.url)]),
+                ...new Set([
+                  ...previousInternal,
+                  ...htmlPages.map((page) => page.url),
+                ]),
               ].slice(0, 200),
               contacts: {
                 ...contacts,
                 crawl: {
-                  pagesCrawled: okPages.length,
+                  pagesCrawled: htmlPages.length,
                   pagesFailed: job.pagesFailed,
-                  jsRenderedPages: okPages.filter((page) => page.renderedWithJs)
+                  jsRenderedPages: htmlPages.filter((page) => page.renderedWithJs)
                     .length,
                   blockedByRobots: job.blockedByRobots,
                   maxPagesReached: job.maxPagesReached,
@@ -294,6 +300,7 @@ export async function runCrawlChunk(project: Project): Promise<CrawlProgress> {
     const normalized = normalizeUrl(url);
     if (enqueued.has(normalized)) return;
     if (!normalized.startsWith(job.origin)) return;
+    if (!isCrawlableHtmlUrl(normalized)) return;
     if (depth > maxDepth) return;
     try {
       if (isDisallowed(new URL(normalized).pathname, disallowRules)) {

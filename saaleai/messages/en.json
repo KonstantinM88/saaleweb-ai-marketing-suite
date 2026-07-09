@@ -207,6 +207,11 @@
     "subtitle": "Intelligence Layer: website scan, audit, competitors and conclusions before the report",
     "workflow": "Workflow",
     "strategyScore": "Strategy Score",
+    "strategyScoreTooltip": {
+      "title": "What this score means",
+      "description": "A project readiness score for ads and reporting based on detected website, analytics, CRO, SEO and PageSpeed issues.",
+      "calculation": "Calculation: starts at 100. Penalties: Critical -15, High -10, Medium -5, Low -2, Info -0. Higher is better."
+    },
     "scanWebsite": "Scan Website",
     "scanning": "Scanning...",
     "analyzeWebsite": "Analyze Website",

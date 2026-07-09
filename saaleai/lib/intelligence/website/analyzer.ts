@@ -1,5 +1,6 @@
 import type { CrawledPage, Project } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isCrawlableHtmlUrl } from "./crawler";
 import { readSnapshot, type SnapshotView } from "./snapshot-view";
 import type { FindingInput } from "./types";
 
@@ -291,13 +292,18 @@ export function analyzeSnapshotView(site: SnapshotView): FindingInput[] {
 /** Crawl-level checks across all crawled pages. */
 export function analyzeCrawledPages(pages: CrawledPage[]): FindingInput[] {
   const findings: FindingInput[] = [];
-  const okPages = pages.filter((page) => page.status > 0 && page.status < 400);
+  const htmlPages = pages.filter((page) => isCrawlableHtmlUrl(page.url));
+  const okPages = htmlPages.filter(
+    (page) => page.status > 0 && page.status < 400
+  );
 
   const list = (urls: string[]) =>
     urls.slice(0, 5).join(", ") +
     (urls.length > 5 ? ` (+${urls.length - 5})` : "");
 
-  const broken = pages.filter((page) => page.status === 0 || page.status >= 400);
+  const broken = htmlPages.filter(
+    (page) => page.status === 0 || page.status >= 400
+  );
   if (broken.length > 0) {
     findings.push({
       category: "WEBSITE",

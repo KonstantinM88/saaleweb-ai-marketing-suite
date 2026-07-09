@@ -4,6 +4,7 @@ import { scanWebsite } from "@/lib/intelligence/website/scanner";
 import { extractFromScan } from "@/lib/intelligence/website/extractor";
 import {
   extractPageData,
+  isCrawlableHtmlUrl,
   normalizeUrl,
   parseRobotsDisallow,
   isDisallowed,
@@ -105,6 +106,7 @@ async function startCompetitorJob(
     const normalized = normalizeUrl(url);
     if (enqueued.includes(normalized)) return;
     if (!normalized.startsWith(origin)) return;
+    if (!isCrawlableHtmlUrl(normalized)) return;
     if (depth > maxDepth) return;
     try {
       if (isDisallowed(new URL(normalized).pathname, disallowRules)) {
@@ -211,6 +213,7 @@ async function processCompetitorChunk(
     const normalized = normalizeUrl(url);
     if (enqueued.has(normalized)) return;
     if (!normalized.startsWith(job.origin)) return;
+    if (!isCrawlableHtmlUrl(normalized)) return;
     if (depth > maxDepth) return;
     try {
       if (isDisallowed(new URL(normalized).pathname, disallowRules)) {

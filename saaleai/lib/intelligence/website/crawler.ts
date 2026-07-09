@@ -70,7 +70,20 @@ export function isDisallowed(pathname: string, disallowRules: string[]): boolean
 /* ------------------------------ url utilities ----------------------------- */
 
 const SKIP_EXTENSIONS =
-  /\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|mjs|json|xml|pdf|zip|rar|7z|mp3|mp4|avi|mov|webm|woff2?|ttf|eot|docx?|xlsx?|pptx?)(\?|$)/i;
+  /\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|mjs|json|xml|gz|rss|atom|txt|csv|pdf|zip|rar|7z|mp3|mp4|avi|mov|webm|woff2?|ttf|eot|docx?|xlsx?|pptx?)(\?|$)/i;
+
+export function isCrawlableHtmlUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
+    }
+
+    return !SKIP_EXTENSIONS.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
 
 /** Normalizes a URL for dedup: strips hash and trailing slash. */
 export function normalizeUrl(url: string): string {
@@ -118,7 +131,7 @@ export function extractPageData(
       const absolute = normalizeUrl(new URL(href, url).toString());
       if (
         absolute.startsWith(origin) &&
-        !SKIP_EXTENSIONS.test(absolute) &&
+        isCrawlableHtmlUrl(absolute) &&
         !seen.has(absolute)
       ) {
         seen.add(absolute);
@@ -219,7 +232,7 @@ export async function crawlSite(
     const normalized = normalizeUrl(url);
     if (enqueued.has(normalized)) return;
     if (!normalized.startsWith(origin)) return;
-    if (SKIP_EXTENSIONS.test(normalized)) return;
+    if (!isCrawlableHtmlUrl(normalized)) return;
     if (depth > maxDepth) return;
 
     try {

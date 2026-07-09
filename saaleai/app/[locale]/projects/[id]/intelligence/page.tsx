@@ -68,6 +68,43 @@ function scoreColor(score: number): string {
   return "bg-red-50 text-red-700 border-red-200";
 }
 
+function StrategyScoreBadge({
+  score,
+  label,
+  tooltipTitle,
+  tooltipDescription,
+  tooltipCalculation,
+}: {
+  score: number;
+  label: string;
+  tooltipTitle: string;
+  tooltipDescription: string;
+  tooltipCalculation: string;
+}) {
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <span
+        aria-describedby="strategy-score-tooltip"
+        className={`inline-flex cursor-help items-center rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 ${scoreColor(score)}`}
+        tabIndex={0}
+      >
+        {label}: {score}/100
+      </span>
+      <span
+        id="strategy-score-tooltip"
+        role="tooltip"
+        className="pointer-events-none absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-ink-200 bg-white p-3 text-left text-xs font-normal text-ink-700 opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+      >
+        <span className="block font-semibold text-ink-900">
+          {tooltipTitle}
+        </span>
+        <span className="mt-1 block">{tooltipDescription}</span>
+        <span className="mt-2 block text-ink-500">{tooltipCalculation}</span>
+      </span>
+    </span>
+  );
+}
+
 function StatusDot({ ok }: { ok: boolean }) {
   return (
     <span className={ok ? "font-semibold text-emerald-600" : "font-semibold text-red-600"}>
@@ -168,11 +205,13 @@ export default async function IntelligencePage({ params }: IntelligencePageProps
             {t("workflow")}
           </h2>
           {strategyScore !== null && (
-            <span
-              className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${scoreColor(strategyScore)}`}
-            >
-              {t("strategyScore")}: {strategyScore}/100
-            </span>
+            <StrategyScoreBadge
+              score={strategyScore}
+              label={t("strategyScore")}
+              tooltipTitle={t("strategyScoreTooltip.title")}
+              tooltipDescription={t("strategyScoreTooltip.description")}
+              tooltipCalculation={t("strategyScoreTooltip.calculation")}
+            />
           )}
         </div>
         <IntelligenceActions

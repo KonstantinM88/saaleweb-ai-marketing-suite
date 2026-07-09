@@ -207,6 +207,11 @@
     "subtitle": "Intelligence Layer: сканирование сайта, аудит, конкуренты и выводы перед отчётом",
     "workflow": "Workflow",
     "strategyScore": "Strategy Score",
+    "strategyScoreTooltip": {
+      "title": "Что означает оценка",
+      "description": "Это общий показатель готовности проекта к рекламе и отчёту по найденным проблемам сайта, аналитики, CRO, SEO и PageSpeed.",
+      "calculation": "Расчёт: старт 100 баллов. Штрафы: Critical -15, High -10, Medium -5, Low -2, Info -0. Чем выше итог, тем лучше."
+    },
     "scanWebsite": "Scan Website",
     "scanning": "Сканирование...",
     "analyzeWebsite": "Analyze Website",

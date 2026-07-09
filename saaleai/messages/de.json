@@ -207,6 +207,11 @@
     "subtitle": "Intelligence Layer: Website-Scan, Audit, Wettbewerber und Erkenntnisse vor dem Bericht",
     "workflow": "Workflow",
     "strategyScore": "Strategy Score",
+    "strategyScoreTooltip": {
+      "title": "Was diese Bewertung bedeutet",
+      "description": "Ein Bereitschaftswert für Werbung und Bericht auf Basis erkannter Website-, Analytics-, CRO-, SEO- und PageSpeed-Probleme.",
+      "calculation": "Berechnung: Start bei 100 Punkten. Abzüge: Critical -15, High -10, Medium -5, Low -2, Info -0. Je höher, desto besser."
+    },
     "scanWebsite": "Scan Website",
     "scanning": "Wird gescannt...",
     "analyzeWebsite": "Analyze Website",

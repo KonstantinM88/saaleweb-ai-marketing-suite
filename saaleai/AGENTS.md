@@ -689,3 +689,17 @@ npm run build           - OK
   - миграция БД не нужна: поле `Project.country` уже строковое, новые проекты сохраняют код, старые значения читаются через aliases;
   - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `next start --port 3036`, `/ru/projects/new` показал Германия/Украина/Польша/Чехия, `/ru/projects/cmrak8vb4000004i5n9foqoij` показал Украину, edit-форма содержит варианты стран; порт `3036` освобожден.
+- Hotfix Strategy Score 0/100 после StudentWay scan:
+  - причина `0/100` была в сумме штрафов `AuditFinding`: resumable crawler сохранял XML sitemap index (`post-sitemap*.xml`) как обычные HTML-страницы, из-за чего появлялись ложные findings `Страницы без title/meta/H1`;
+  - добавлен общий фильтр `isCrawlableHtmlUrl` в `lib/intelligence/website/crawler.ts` для пропуска sitemap/XML/GZ/assets/document URLs;
+  - фильтр подключен в `lib/intelligence/website/crawl-job.ts`, `lib/intelligence/competitors/crawl-job.ts` и `lib/intelligence/website/analyzer.ts`, чтобы новые scans не ставили XML в очередь, а старые XML-строки из БД не участвовали в анализе;
+  - для проекта `cmrdwsd7e000004i9z1lm54lh` выполнен повторный `Scan Website` и `Analyze Website` через временный `next start`; `CrawledPage` теперь содержит реальные HTML URL без `post-sitemap*.xml`;
+  - после пересчета score стал `12/100`, а не `0/100`; оставшиеся штрафы реальные: GA4, CTA, LCP/CLS, GTM/Consent, FAQ, Maps/LocalBusiness и др.;
+  - во время повторного scan один реальный URL `https://studentway.org.ua/vse-vuzy-polshi` упал по timeout; временные порты `3037` и `3038` освобождены;
+  - проверки: `npm run lint` - OK, `npm run build` - OK.
+- UX tooltip для Strategy Score:
+  - `app/[locale]/projects/[id]/intelligence/page.tsx` получил `StrategyScoreBadge` с hover/focus tooltip и `aria-describedby`;
+  - tooltip объясняет смысл оценки и формулу: старт 100, штрафы Critical -15, High -10, Medium -5, Low -2, Info -0;
+  - тексты добавлены в `messages/ru.json`, `messages/en.json`, `messages/de.json`;
+  - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `next start --port 3042`, страница `/ru/projects/cmrdwsd7e000004i9z1lm54lh/intelligence` содержит tooltip-текст и `strategy-score-tooltip`; порт `3042` освобожден.
