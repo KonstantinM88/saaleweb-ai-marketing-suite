@@ -41,7 +41,24 @@ npm run dev
 - `POST /api/ai/generate-report` — собирает промпт из данных проекта, вызывает AI-провайдер, сохраняет `Report`.
 - `POST /api/ai/generate-google-ads` — генерирует структуру кампании и сохраняет `AdsCampaign → AdGroup → Keyword/Ad`.
 - `GET /api/export/google-ads-csv?campaignId=...` — отдаёт `campaign.csv` (UTF-8 + BOM, экранирование по RFC 4180) для импорта в Google Ads Editor.
+- `API v1` для server-to-server интеграции другого сайта: создание проектов, запуск scan/analyze/intelligence/PageSpeed, генерация отчётов и Google Ads. Документация: [`docs/api-v1.md`](docs/api-v1.md).
 - Полная локализация интерфейса: ru / de / en.
+
+## Внешний API
+
+Все защищённые endpoints `/api/v1/*` требуют server-side ключ:
+
+```env
+SAALEAI_API_KEY="long-random-secret"
+```
+
+Запросы отправляются с header:
+
+```http
+Authorization: Bearer long-random-secret
+```
+
+Health endpoint `GET /api/v1/health` публичный. Полный контракт и примеры запросов находятся в [`docs/api-v1.md`](docs/api-v1.md).
 
 ## AI-провайдер
 

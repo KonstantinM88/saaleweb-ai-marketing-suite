@@ -703,3 +703,12 @@ npm run build           - OK
   - тексты добавлены в `messages/ru.json`, `messages/en.json`, `messages/de.json`;
   - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `next start --port 3042`, страница `/ru/projects/cmrdwsd7e000004i9z1lm54lh/intelligence` содержит tooltip-текст и `strategy-score-tooltip`; порт `3042` освобожден.
+- Добавлен внешний server-to-server API v1:
+  - защищенные endpoints `/api/v1/*` используют Bearer API key из `SAALEAI_API_KEY`; также поддержан header `X-SaaleAI-API-Key`;
+  - публичный health endpoint: `GET /api/v1/health`;
+  - добавлены endpoints для интеграции другого сайта: `GET/POST /api/v1/projects`, `GET /api/v1/projects/[id]`, `POST /scan`, `POST /analyze`, `GET/POST /competitors`, `POST /competitors/analyze`, `POST /intelligence`, `POST /pagespeed`, `GET/POST /reports`, `POST /google-ads`;
+  - общие helpers находятся в `lib/api/auth.ts` и `lib/api/external.ts`;
+  - `.env.example` получил `SAALEAI_API_KEY=""`; подробная документация и примеры запросов добавлены в `docs/api-v1.md`, README ссылается на этот документ;
+  - workflow endpoints переиспользуют существующую бизнес-логику scan/analyze/PageSpeed/intelligence/report/Google Ads и внутренние AI credits;
+  - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
+  - runtime smoke: `next start --port 3043` с временным `SAALEAI_API_KEY`, `GET /api/v1/health` вернул 200, `GET /api/v1/projects` без ключа вернул 401, с `Authorization: Bearer ...` вернул 200; порт `3043` освобожден.
