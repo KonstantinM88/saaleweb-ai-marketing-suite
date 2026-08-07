@@ -24,7 +24,10 @@ export function CsvExportButton({ campaignId, warnings = [] }: CsvExportButtonPr
       if (!proceed) return;
     }
 
-    window.location.href = `/api/export/google-ads-csv?campaignId=${encodeURIComponent(campaignId)}`;
+    const downloadLink = document.createElement("a");
+    downloadLink.href = `/api/export/google-ads-csv?campaignId=${encodeURIComponent(campaignId)}`;
+    downloadLink.download = "";
+    downloadLink.click();
   }
 
   return (

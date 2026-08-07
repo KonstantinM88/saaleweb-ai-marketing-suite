@@ -712,3 +712,15 @@ npm run build           - OK
   - workflow endpoints переиспользуют существующую бизнес-логику scan/analyze/PageSpeed/intelligence/report/Google Ads и внутренние AI credits;
   - проверки: JSON messages parse - OK, `npm run lint` - OK, `npm run build` - OK;
   - runtime smoke: `next start --port 3043` с временным `SAALEAI_API_KEY`, `GET /api/v1/health` вернул 200, `GET /api/v1/projects` без ключа вернул 401, с `Authorization: Bearer ...` вернул 200; порт `3043` освобожден.
+
+### 2026-08-07
+
+- Обновлены framework и security-зависимости:
+  - `next` и `eslint-config-next`: `16.2.7` -> `16.3.0`;
+  - `@prisma/adapter-pg`, `@prisma/client` и `prisma`: `7.8.0` -> `7.9.1`;
+  - прямой `postcss`: `8.5.10` -> `8.5.26`;
+  - `npm audit fix` без `--force` обновил уязвимые транзитивные `brace-expansion`, `js-yaml` и `undici`.
+- Исходный audit содержал 13 уязвимостей: 8 high, 5 moderate, 0 critical; после обновления `npm audit --audit-level=low` возвращает `found 0 vulnerabilities`.
+- `components/ads/csv-export-button.tsx` переведен с `window.location.href` на программную download-ссылку, чтобы удовлетворить новое правило ESLint Next.js 16.3 без изменения поведения CSV-экспорта.
+- Миграция БД не требовалась; Prisma Client успешно сгенерирован версией `7.9.1`.
+- Проверки: `npm run prisma:generate` - OK, `npm run lint` - OK, `npm run build` - OK на Next.js `16.3.0`, `npm audit --audit-level=low` - 0 уязвимостей.
